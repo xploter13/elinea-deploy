@@ -14,14 +14,17 @@ Atualização autorizada em 2026-11-25. Os nove repositórios permanecem indepen
 | elinea-ecommerce-api | xploter13/elinea-api | master / develop |
 | elinea-ecommerce-admin | xploter13/elinea-admin | master / develop |
 | elinea-ecommerce-storefront | xploter13/elinea-storefront | master / develop |
-| elinea-ai-api | xploter13/elinea-ai-api | master / develop |
+| elinea-ai-api | xploter13/eliena-ai-api | develop |
 | elinea-gestao | xploter13/elinea-gestao | master / develop |
 | elinea-site | xploter13/elinea-site | master / develop |
 | elinea-sdk | xploter13/elinea-sdk | master / develop |
 | elinea-ui | xploter13/elinea-ui | master / develop |
 | elinea-deploy | xploter13/elinea-deploy | master / develop |
 
-No AI, `master` foi criada a partir da `main` remota existente; `develop` contém a atualização de nomenclatura e governança. A `main` foi preservada.
+A API da AI usa o diretório local `elinea-ai-api` e acompanha `develop`
+no novo repositório GitHub `xploter13/eliena-ai-api`. O remoto anterior,
+`xploter13/elinea-ai-api`, conserva o histórico das branches `main`,
+`master` e `develop` da publicação inicial.
 
 No Deploy, `master` já existia no GitHub e `develop` foi criada nesta publicação. Havia uma referência local antiga `origin/develop`; ela não comprovava a existência atual da branch no servidor. As correções recentes de produção (serviços estáticos e TLS) foram incorporadas à `develop`, preservando os caminhos locais novos. Um commit local antigo de credenciais foi mantido exclusivamente na branch local `archive/develop-local-before-normalization-20261125`; não deve ser publicado nem integrado. A `develop` parte do histórico remoto saneado.
 

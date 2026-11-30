@@ -209,3 +209,18 @@ a abertura de faturamento por loja, o bloqueio após revogar um vínculo e
 o acesso direto aos produtos com o Core indisponível para o navegador.
 O Site conferiu a empresa antes de autorizar a contratação. Consulte o
 [relatório da Fase 10](phase-10-integracao.md). A próxima etapa é o Site.
+
+## Primeiro incremento da prospecção comercial
+
+A Elínea AI ganhou o menu **Campanhas**. Proprietários e administradores
+cadastram a oferta e o público, importam a base de empresas do workspace,
+pesquisam leads por segmento e localidade e revisam as abordagens pelo
+painel. O texto original, a origem do lead e a decisão ficam registrados.
+O worker usa Redis e a pesquisa respeita o limite e a deduplicação da
+campanha.
+
+A suíte da API passou em SQLite e PostgreSQL 17. O teste no Chromium usou
+uma API real com Redis e worker e cobriu criação, importação, aprovação,
+rejeição, filtros, leitura por membro e isolamento entre workspaces. A
+pesquisa externa, a qualificação, a geração por modelo, o orçamento e a
+orquestração pelo Paperclip fazem parte dos próximos incrementos do agente.
