@@ -183,3 +183,11 @@ a loja. A AI reserva no comando interno de criação do tenant e confirma
 após salvar a conta. As confirmações têm chaves separadas por produto e
 pendências persistidas para reprocessamento. O Site oferece a seleção
 da empresa quando a URL do Core está configurada.
+
+## Aceite local da Fase 8 — Hub
+
+O Hub foi criado em repositório independente e usa o SDK Core e o Painel
+do UI. A validação no Chromium com Core real cobriu sessão, troca de
+empresa, isolamento, gestão de membros e uso em tela móvel. O checkout
+do Site preserva a autorização durante a atualização dos planos.
+Consulte o [relatório da Fase 8](phase-08-hub.md). A próxima fase é a AI.
