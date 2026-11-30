@@ -13,6 +13,7 @@ Este diretório mantém o registro versionável da migração coordenada entre r
 - [Integração da Gestão com o Core](phase-07-gestao.md).
 - [Elínea Hub](phase-08-hub.md).
 - [SPA Elínea AI](phase-09-ai-spa.md).
+- [Integração entre Hub e produtos](phase-10-integracao.md).
 - [Decisões arquiteturais](adrs/0002-ui-painel.md).
 - [Plano incremental e aceite por fase](migration-plan.md).
 - [Inventário inicial dos repositórios](baseline/repositories.json).

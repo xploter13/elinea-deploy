@@ -200,3 +200,12 @@ e edição, a paginação de membros e o isolamento das preferências no
 Chromium com a API AI real em SQLite descartável.
 Consulte o [relatório da Fase 9](phase-09-ai-spa.md). A próxima fase é
 Integração.
+
+## Aceite local da Fase 10 — Integração
+
+O Hub conferiu os vínculos no Core e abriu as contas corretas no
+E-commerce e na AI. O Chromium também confirmou o segundo fator,
+a abertura de faturamento por loja, o bloqueio após revogar um vínculo e
+o acesso direto aos produtos com o Core indisponível para o navegador.
+O Site conferiu a empresa antes de autorizar a contratação. Consulte o
+[relatório da Fase 10](phase-10-integracao.md). A próxima etapa é o Site.
