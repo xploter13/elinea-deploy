@@ -191,3 +191,12 @@ do UI. A validação no Chromium com Core real cobriu sessão, troca de
 empresa, isolamento, gestão de membros e uso em tela móvel. O checkout
 do Site preserva a autorização durante a atualização dos planos.
 Consulte o [relatório da Fase 8](phase-08-hub.md). A próxima fase é a AI.
+
+## Aceite local da Fase 9 — SPA Elínea AI
+
+A SPA AI usa o SDK oficial e o Painel do UI. Foram validados o login por
+workspace, a restauração e revogação da sessão, as permissões de leitura
+e edição, a paginação de membros e o isolamento das preferências no
+Chromium com a API AI real em SQLite descartável.
+Consulte o [relatório da Fase 9](phase-09-ai-spa.md). A próxima fase é
+Integração.
