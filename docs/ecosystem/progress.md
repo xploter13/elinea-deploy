@@ -287,3 +287,23 @@ a tela móvel e a restrição por papel.
 Em 01/12/2026, o usuário confirmou o funcionamento da tela com chaves
 da OpenAI e do Google Places na prévia do workspace
 `integracoes-demo`, com acesso de proprietário.
+
+## Orquestração comercial com Paperclip
+
+A API cria uma tarefa para o agente HTTP da empresa vinculada ao
+workspace. O callback confirma o vínculo e a execução na API do
+Paperclip antes de pesquisar o CSV, deduplicar empresas, avaliar o
+ICP e preparar os rascunhos. A aprovação ou rejeição segue no painel
+da Elínea AI. Workspaces sem vínculo continuam executando pela fila
+Laravel. O vínculo usa um comando interno e uma ponte de rede restrita.
+
+Em 01/12/2026, a suíte da API passou com 54 testes e 614 verificações
+em SQLite e PostgreSQL 17. A imagem oficial do Paperclip
+`v2026.1117.0` foi testada em modo autenticado, com bancos
+descartáveis. A API registrou a tarefa e a execução, o Paperclip
+concluiu a tarefa, e um operador aprovou explicitamente o rascunho
+que havia sido criado como pendente.
+
+Em 01/12/2026, o usuário confirmou pelo painel a pesquisa de leads
+com Paperclip e a revisão das abordagens no workspace de teste
+`paperclip-demo`, preparado com uma base CSV fictícia.
