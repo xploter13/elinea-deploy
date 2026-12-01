@@ -222,5 +222,23 @@ campanha.
 A suíte da API passou em SQLite e PostgreSQL 17. O teste no Chromium usou
 uma API real com Redis e worker e cobriu criação, importação, aprovação,
 rejeição, filtros, leitura por membro e isolamento entre workspaces. A
-pesquisa externa, a qualificação, a geração por modelo, o orçamento e a
-orquestração pelo Paperclip fazem parte dos próximos incrementos do agente.
+seção seguinte registra a entrega da pesquisa externa. A qualificação,
+a geração por modelo, o orçamento e a orquestração pelo Paperclip
+seguem planejados.
+
+## Pesquisa ao vivo no Google Places
+
+A tela da campanha oferece pesquisa por segmento e localidade com
+Places API (New). O servidor guarda a chave criptografada e limita as
+consultas por workspace. O painel exibe nomes, endereços, atribuições e
+links do Google Maps durante a consulta. A revisão de abordagens continua
+disponível para a base própria do workspace.
+
+A suíte final da API passou em SQLite e PostgreSQL 17, com 41 testes e
+309 verificações em cada banco. O Chromium verificou filtros da campanha,
+exibição dos resultados, atribuição, cota, tela móvel, workspace sem
+credencial e orientação para chave inválida com o provedor simulado. Em
+30/11/2026, o usuário
+configurou uma chave válida no workspace de teste `places-demo` e
+confirmou o retorno de empresas reais na campanha **Farmácias no Sul
+Fluminense** pelo painel.
