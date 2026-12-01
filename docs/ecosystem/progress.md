@@ -242,3 +242,21 @@ credencial e orientação para chave inválida com o provedor simulado. Em
 configurou uma chave válida no workspace de teste `places-demo` e
 confirmou o retorno de empresas reais na campanha **Farmácias no Sul
 Fluminense** pelo painel.
+
+## Qualificação pelo ICP e rascunhos
+
+O painel agora permite configurar sinais obrigatórios e de exclusão
+por campanha. A avaliação usa os dados próprios do workspace importados
+no CSV e exibe o resultado, a pontuação e os sinais que sustentam a
+decisão. Leads qualificados ou a confirmar recebem um rascunho com
+a oferta e o contexto da empresa. O operador pode reavaliar leads
+pendentes e editar, aprovar ou rejeitar a abordagem.
+
+A suíte da API passou com 43 testes em SQLite e PostgreSQL 17. O Chromium
+validou a configuração do ICP, a importação, os três resultados da
+avaliação, a reavaliação, a aprovação do texto editado e a tela móvel
+com dados de teste.
+
+Em 01/12/2026, o usuário confirmou o funcionamento da qualificação pelo
+ICP e dos rascunhos no painel, com a campanha **Farmácias do Sul
+Fluminense** e a base fictícia do workspace de teste `icp-demo`.
