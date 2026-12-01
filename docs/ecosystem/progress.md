@@ -260,3 +260,30 @@ com dados de teste.
 Em 01/12/2026, o usuário confirmou o funcionamento da qualificação pelo
 ICP e dos rascunhos no painel, com a campanha **Farmácias do Sul
 Fluminense** e a base fictícia do workspace de teste `icp-demo`.
+
+## Rascunhos com OpenAI
+
+O operador pode gerar um rascunho em um lead pendente pelo painel. A
+Responses API recebe a oferta e os dados próprios da empresa. O workspace
+tem credencial criptografada e cota diária. A API registra a tentativa,
+confere a revisão atual antes de salvar e mantém a decisão com a equipe.
+
+A suíte da API passou com 47 testes e 444 verificações em SQLite e
+PostgreSQL 17. No Chromium, o provedor simulado cobriu geração, cota,
+preservação de edições, tela móvel e aprovação humana. A validação com
+uma resposta real depende da credencial do projeto OpenAI no workspace.
+
+## Gerenciamento de chaves de integração
+
+O proprietário do workspace pode cadastrar, testar, trocar e desativar
+chaves da OpenAI e do Google Places em **Configurações → Integrações**.
+Os dados retornados ao painel se limitam ao estado, à cota e ao último
+teste. A API registra a ação e protege a credencial com criptografia.
+
+Os 51 testes da API passaram em SQLite e PostgreSQL 17. O Chromium
+validou as operações dos dois provedores com respostas simuladas,
+a tela móvel e a restrição por papel.
+
+Em 01/12/2026, o usuário confirmou o funcionamento da tela com chaves
+da OpenAI e do Google Places na prévia do workspace
+`integracoes-demo`, com acesso de proprietário.
