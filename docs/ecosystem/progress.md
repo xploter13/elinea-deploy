@@ -462,3 +462,27 @@ confirmou o teste do fluxo em seu ambiente local, em MySQL compartilhado.
 388 testes da API e os 73 testes do SDK. A migration
 geral de normalização de CPF continua pendente nesse ambiente devido a
 cadastros duplicados preexistentes. A validação ficou no ambiente local.
+
+## Vínculo da loja após a contratação
+
+O e-mail de boas-vindas mantém o botão de criação de senha do Admin e
+inclui o endereço do Hub e um convite opcional de sete dias quando
+`CORE_HUB_URL` está configurada. Em uma compra autorizada pelo Core,
+o provisionamento vincula a loja à empresa e associa a identidade do
+lojista quando os e-mails coincidem. Na compra direta, o convite vincula
+a loja a uma conta existente ou nova do Core, com seleção de uma empresa
+da qual a pessoa seja proprietária quando aplicável.
+
+No teste local, a contratação paga foi reconciliada e o Mailpit recebeu
+o e-mail com a criação de senha e o convite. O webhook do sandbox
+apontava para a homologação. Para novos checkouts de sandbox iniciados
+com `APP_ENV=local`, o Horizon executa tentativas limitadas de
+confirmação sem depender do scheduler. A API valida o pagamento no
+Stripe antes de provisionar. Os testes cobriram pagamento pendente,
+confirmação pela fila e concorrência com o webhook sem duplicar o
+e-mail. Passaram 395 testes da API. O SDK e o Hub passaram nos testes
+e no build.
+
+Para habilitar os convites em homologação ou produção, o Compose precisa
+repassar as variáveis do Core e o deploy precisa executar `core:migrate`.
+O checkout desses ambientes continua usando o webhook assinado do Stripe.
