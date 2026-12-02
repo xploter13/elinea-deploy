@@ -508,3 +508,34 @@ foi conferido no Chromium com dados fictícios. O Compose foi validado
 com os exemplos dos dois ambientes, e agora repassa as variáveis do
 Core para a API, o Horizon e o scheduler. O script roda `core:migrate`
 quando o módulo está habilitado. A validação ficou no ambiente local.
+
+## Módulo único de Support
+
+O atendimento saiu de `app/Modules/Ecommerce/Support` para
+`app/Modules/Support`. O módulo mantém os chamados do E-commerce na
+tabela `tickets`, os caminhos dos anexos, os endpoints e os controles
+de acesso por loja, perfil e plano. O bootstrap resolve referências ao
+namespace anterior. Esta etapa não exige migration de dados.
+
+A comparação local preservou os contratos das 306 rotas com e sem
+cache. Os testes cobriram leitura de chamados e anexos existentes,
+isolamento entre lojas e restrições de perfil e plano. Passaram 399
+testes da API, além de 31 testes de chamados e permissões com cache
+de rotas. A integração de Hub, Gestão e AI virá nas próximas etapas.
+
+### Chamados por empresa e workspace na AI
+
+A tabela `tickets` ganhou produto, empresa e workspace. O E-commerce
+mantém os registros e rotas existentes com escopo de loja. A AI cria
+e lista chamados no mesmo módulo em `/api/v1/ai/support/tickets`,
+usando o workspace autenticado e seu vínculo atual com uma empresa
+ativa do Core. O papel de proprietário ou administrador é exigido.
+Os chamados ficam separados quando um workspace muda de empresa.
+
+Passaram 400 testes da API. A comparação preservou as 306 rotas
+anteriores e confirmou as duas novas rotas da AI. Em MySQL 8.4
+descartável, a migration preservou chamados, caminhos dos anexos e
+a chave estrangeira da loja. A reversão foi bloqueada enquanto havia
+um chamado da AI e preservou os dados legados quando testada somente
+com chamados do E-commerce. O painel da AI, o Hub e a Gestão ficam
+para a próxima etapa de atendimento.
