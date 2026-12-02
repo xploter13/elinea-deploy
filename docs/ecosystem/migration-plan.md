@@ -43,3 +43,17 @@ Não forçar substituição imediata de auth própria e 2FA do e-commerce por Sa
 ## Rollback e proteção
 
 Renomeações locais são reversíveis e preservam `.git`. Arquivos do Site previamente no índice permanecem intactos. Novos módulos usam migrations aditivas; nenhum banco operacional será migrado neste processo sem etapa explícita e validação. Contratos/exportações antigos continuam como ponte enquanto consumidores são migrados. Builds não fazem publicação.
+
+## Entregas restantes
+
+| Frente | Pendência e aceite |
+|---|---|
+| API unificada | Ensaiar AI e Billing no deploy local, com importação da AI, preservação dos dados e webhooks do Billing e paridade entre os endereços canônicos e antigos. Validar o callback privado do Paperclip. Depois do aceite local, repetir as verificações em homologação e preparar o corte com uma única origem de escrita por módulo. |
+| Support | Integrar os chamados ao Hub com autorização por empresa e produto. Preservar a abertura e o acompanhamento na AI, o atendimento pela Gestão e o suporte operacional do E-commerce por loja. |
+| Fase 11 | Fechar a home e o contexto `/e-commerce`, preservando checkout e conteúdo. Validar metadados, canonical, sitemap e 301 na hospedagem. |
+| Fase 12 | Preparar a publicação independente do Hub e da SPA da AI, incluindo os procedimentos de DNS, TLS, CORS, filas, backups e retorno. |
+| Fase 13 | Executar a matriz final de contratos, permissões, isolamento, builds, regressão visual e SEO, com evidências por ambiente. |
+
+O provisionamento do workspace da AI após a assinatura paga permanece
+no roteiro comercial da AI. O Billing confirma o pagamento e o Core
+vincula o workspace provisionado.

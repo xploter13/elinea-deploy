@@ -539,3 +539,27 @@ a chave estrangeira da loja. A reversão foi bloqueada enquanto havia
 um chamado da AI e preservou os dados legados quando testada somente
 com chamados do E-commerce. O painel da AI, o Hub e a Gestão ficam
 para a próxima etapa de atendimento.
+
+### Abertura na AI e atendimento pela Gestão
+
+Proprietários e administradores abrem e acompanham chamados em
+`Suporte` no painel da AI. A fila `Ecossistema → Suporte` na Gestão
+permite ao operador do Core filtrar por empresa e situação, publicar
+uma resposta e resolver o chamado. O SDK usa as rotas da AI e o
+contrato administrativo `/api/v1/core/admin/support/tickets`.
+A resposta mais recente e a data de resolução ficam em `tickets`,
+com proteção contra sobrescrita concorrente. Esta etapa reutiliza
+a migration anterior de contexto por produto.
+
+Passaram 400 testes da API e 73 testes do SDK, além de 3 testes do
+painel da AI e 40 da Gestão. Os dois painéis passaram em build e
+verificação de tipos. A comparação local preservou os 308 contratos
+anteriores e confirmou a inclusão das duas rotas administrativas,
+com cache de rotas compatível.
+
+No Chromium, um proprietário abriu o chamado na AI. Um operador
+publicou a resposta e resolveu o chamado na Gestão. O proprietário
+conferiu a resposta e cada mudança de situação no painel da AI.
+Uma consulta ao MySQL 8.4 descartável confirmou a resolução e a
+preservação de um chamado preexistente do E-commerce na mesma tabela.
+O Hub ainda precisa da consulta com autorização por empresa e produto.
