@@ -307,3 +307,117 @@ que havia sido criado como pendente.
 Em 01/12/2026, o usuário confirmou pelo painel a pesquisa de leads
 com Paperclip e a revisão das abordagens no workspace de teste
 `paperclip-demo`, preparado com uma base CSV fictícia.
+
+## Core na API unificada
+
+O diretório do backend voltou a se chamar `elinea-api`, preservando
+o histórico e o remoto Git. O deploy usa o novo caminho de checkout e
+mantém os nomes das imagens existentes. O módulo Core registra 21
+endpoints em `/api/v1/core`. Os clientes atuais continuam usando
+os endereços legados até mudar a URL base por configuração.
+
+Os 30 testes selecionados da API unificada cobriram o Core, a autenticação
+e as fronteiras dos módulos. Também passaram os oito testes da API Core
+independente, os oito testes do Deploy e a verificação dos termos no
+Site. A listagem de rotas em cache apresentou 202 rotas anteriores e
+21 do Core.
+
+No MySQL 8.4 descartável, o comando `core:migrate` reaproveitou o
+histórico existente. Tokens emitidos nos dois endereços funcionaram no
+outro, e a revogação valeu para ambos. As tabelas simuladas do E-commerce
+foram preservadas e os comandos destrutivos na conexão Core foram
+bloqueados.
+
+### Validação dos consumidores em homologação local
+
+O `elinea-api` foi iniciado com `CORE_MODULE_ENABLED=true`,
+configuração e rotas em cache. O Core independente compartilhou o
+MySQL 8.4 da homologação local. As quatro migrations do Core tinham
+sido aplicadas pela API independente, e `core:migrate` confirmou
+que o histórico estava atualizado.
+
+No Chromium, o Hub autenticou o proprietário, carregou a empresa
+e exibiu a loja e o workspace vinculados. A Gestão autenticou o
+operador e consultou empresas e auditoria. O Site, em `/elinea-ai`,
+autenticou o proprietário, listou a empresa, consultou o pedido pelo
+Core e encerrou a sessão. As chamadas usaram `/api/v1/core`.
+A resposta comercial do Billing e o checkout do E-commerce foram
+simulados. O teste não criou cobranças.
+
+O provisionamento da loja e do workspace usou os fluxos existentes
+do E-commerce e da AI, com chamadas HTTP reais de reserva e
+confirmação pelo novo prefixo e persistência em MySQL 8.4 e
+PostgreSQL 17. A repetição da confirmação manteve o vínculo único
+e a tentativa de trocar o identificador retornou conflito. As
+sessões do Core continuaram interoperáveis e a revogação valeu nos
+dois endereços. Os logins diretos da AI, do E-commerce e do Core
+independente, além das consultas de planos e termos, responderam nas
+rotas legadas.
+
+A criação de usuários passou a validar a unicidade no banco do
+Core. A limpeza de sessões passou a usar o modelo de tokens do
+Core com a retenção de 24 horas após o vencimento. Os 34 testes
+selecionados da API passaram, com 1.919 verificações. Também
+passaram os testes locais do Hub, da Gestão e do Site.
+
+A autorização desta rodada foi limitada à homologação local.
+A VPS permaneceu com a versão em execução.
+
+## Elínea AI na API unificada
+
+O `elinea-api` registrou 26 rotas em `/api/v1/ai`, equivalentes aos
+métodos e caminhos da API independente. As nove migrations da AI
+rodaram no MySQL 8.4 compartilhado, em tabelas com prefixo `ai_`.
+O template Nginx manteve o contrato legado em `/api/v1` em uma
+segunda entrada local. O Paperclip manteve a entrada privada.
+
+A cópia de PostgreSQL 17 preservou IDs, sessões, preferências,
+campanha, leads, revisão humana, chaves criptografadas e o vínculo
+existente no Core. Uma tentativa com chave incorreta reverteu a
+transação de dados. A segunda cópia com o destino preenchido foi
+recusada. A criação de um novo workspace respeitou a sequência
+da origem e confirmou um vínculo novo por HTTP no Core.
+
+Com Nginx e PHP-FPM, os dois endereços usaram os mesmos dados e
+sessões, incluindo revogação e alterações de preferências. O worker
+Redis processou uma pesquisa nova e a abordagem só foi aprovada
+após a revisão. O Chromium confirmou login e leitura da campanha
+migrada na SPA. Os callbacks do Paperclip ficaram restritos à entrada
+privada e os testes de compatibilidade simularam os provedores.
+
+Os 52 testes reaproveitados dos contratos e fluxos da AI passaram
+em MySQL 8.4 com 609 verificações. A API AI independente passou
+nos 54 testes existentes. A suíte completa do `elinea-api` passou
+com 386 testes e 5.152 verificações após corrigir um teste legado
+de planos para resolver a dependência já usada pelo Form Request.
+O corte do endereço legado em um ambiente compartilhado ainda
+depende de autorização para publicação. A execução usou bancos
+locais de teste.
+
+## Billing na API unificada
+
+O Billing expõe cinco rotas em `/api/v1/billing`, equivalentes
+aos métodos e caminhos da API independente. O Core integrado
+autoriza o proprietário e chama as ações do Billing diretamente.
+O proxy Nginx preservou o contrato legado, inclusive o corpo assinado
+dos webhooks.
+
+O Cashier 16.6 e o `stripe-php` 17.6 permaneceram nas versões
+instaladas. O cliente da AI fixou a versão Stripe
+`2026-11-18.endive`. A assinatura do webhook do Billing foi
+aceita nos dois endereços e rejeitada em `/stripe/webhook`,
+que pertence ao Cashier.
+
+O comando `billing:migrate` reaproveitou o histórico em SQLite e
+PostgreSQL 17. O teste SQLite preservou pedidos ativo, cancelado e
+pendente, preço original, identificadores e deduplicação de um
+evento já processado. Os arquivos SQLite da prévia anterior
+estavam ausentes. A validação usou o esquema legado com dados
+de teste e uma nova empresa fictícia para o checkout real no sandbox.
+
+O Chromium verificou oferta de R$ 99/mês, login, abertura do
+checkout de sandbox e retorno com pagamento pendente. A sessão
+real foi criada com o SDK compartilhado. Os eventos de pagamento,
+renovação, falha e cancelamento foram exercitados com respostas
+simuladas. Passaram 392 testes na API unificada e cinco na API
+Billing independente. A validação ocorreu no ambiente local.

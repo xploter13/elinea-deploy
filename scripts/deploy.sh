@@ -10,7 +10,7 @@ version=$(date -u +%Y.%m.%d-%H%M%S)
 action=deploy
 dry_run=0
 version_set=0
-repositories=(elinea-ecommerce-api elinea-ecommerce-admin elinea-gestao elinea-ecommerce-storefront elinea-sdk elinea-ui elinea-site)
+repositories=(elinea-api elinea-ecommerce-admin elinea-gestao elinea-ecommerce-storefront elinea-sdk elinea-ui elinea-site)
 
 usage() {
   cat <<'EOF'

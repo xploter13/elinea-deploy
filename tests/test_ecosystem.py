@@ -9,7 +9,6 @@ import unittest
 WORKSPACE = Path(os.environ.get('ELINEA_WORKSPACE', Path(__file__).resolve().parents[2]))
 DEPLOY = Path(__file__).resolve().parents[1]
 RENAMES = {
-    'elinea-api': 'elinea-ecommerce-api',
     'elinea-admin': 'elinea-ecommerce-admin',
     'elinea-storefront': 'elinea-ecommerce-storefront',
 }
@@ -62,10 +61,10 @@ class EcosystemContracts(unittest.TestCase):
 
     def test_checkout_paths_and_legal_contract_fixture_exist(self):
         workflow = (DEPLOY / '.github/workflows/publish-images.yml').read_text()
-        for repository in ['elinea-ecommerce-api', 'elinea-ecommerce-storefront', 'elinea-sdk', 'elinea-ui']:
+        for repository in ['elinea-api', 'elinea-ecommerce-storefront', 'elinea-sdk', 'elinea-ui']:
             self.assertIn('path: workspace/' + repository, workflow)
             self.assertTrue((WORKSPACE / repository / '.git').exists())
-        self.assertTrue((WORKSPACE / 'elinea-ecommerce-api/resources/legal/terms-1.1.md').exists())
+        self.assertTrue((WORKSPACE / 'elinea-api/resources/legal/terms-1.1.md').exists())
 
     def test_release_checkouts_use_the_selected_environment_branch(self):
         workflow = (DEPLOY / '.github/workflows/publish-images.yml').read_text()

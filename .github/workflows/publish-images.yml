@@ -61,7 +61,7 @@ jobs:
           repository: xploter13/elinea-api
           token: ${{ secrets.REPOSITORIES_TOKEN }}
           ref: ${{ inputs.environment == 'production' && 'master' || 'develop' }}
-          path: workspace/elinea-ecommerce-api
+          path: workspace/elinea-api
 
       - name: Baixar Admin
         uses: actions/checkout@v4
@@ -127,8 +127,8 @@ jobs:
       - name: Publicar API PHP-FPM
         uses: docker/build-push-action@v6
         with:
-          context: workspace/elinea-ecommerce-api
-          file: workspace/elinea-ecommerce-api/Dockerfile
+          context: workspace/elinea-api
+          file: workspace/elinea-api/Dockerfile
           target: app
           push: true
           tags: |
@@ -140,8 +140,8 @@ jobs:
       - name: Publicar Nginx da API
         uses: docker/build-push-action@v6
         with:
-          context: workspace/elinea-ecommerce-api
-          file: workspace/elinea-ecommerce-api/Dockerfile
+          context: workspace/elinea-api
+          file: workspace/elinea-api/Dockerfile
           target: web
           push: true
           tags: |

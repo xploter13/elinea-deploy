@@ -22,7 +22,7 @@ case "$environment" in
     ;;
 esac
 
-repositories=(elinea-ecommerce-api elinea-ecommerce-admin elinea-gestao elinea-ecommerce-storefront elinea-sdk elinea-ui elinea-site)
+repositories=(elinea-api elinea-ecommerce-admin elinea-gestao elinea-ecommerce-storefront elinea-sdk elinea-ui elinea-site)
 for repository in "${repositories[@]}"; do
   repository_path="$source_root/$repository"
   if [[ ! -d "$repository_path/.git" ]]; then
@@ -47,8 +47,8 @@ build_image() {
     "$@"
 }
 
-build_image elinea-api --target app "$source_root/elinea-ecommerce-api"
-build_image elinea-api-web --target web "$source_root/elinea-ecommerce-api"
+build_image elinea-api --target app "$source_root/elinea-api"
+build_image elinea-api-web --target web "$source_root/elinea-api"
 
 build_image elinea-site \
   --file "$deploy_root/docker/static.Dockerfile" \

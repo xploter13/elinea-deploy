@@ -97,7 +97,7 @@ docker compose --env-file .env.production -p elinea-production -f compose.yml -f
 docker compose --env-file .env.production -p elinea-production -f compose.yml -f compose.production.yml up -d
 ```
 
-Cadastre no Stripe o webhook `https://api.elinea.com.br/api/v1/webhooks/stripe` e grave o signing secret em `STRIPE_WEBHOOK_SECRET`.
+Cadastre no Stripe o webhook do E-commerce em `https://api.elinea.com.br/stripe/webhook` e grave o signing secret em `STRIPE_WEBHOOK_SECRET`.
 
 ## Homologação sob demanda
 
@@ -147,6 +147,6 @@ O backup da Hostinger deve cobrir a VPS inteira, mas mantenha também dumps lóg
 
 `master` representa produção e `develop` representa homologação, inclusive neste repositório. A publicação das imagens continua manual e não executa deploy.
 
-Os diretórios locais de e-commerce são `elinea-ecommerce-api`, `elinea-ecommerce-admin` e `elinea-ecommerce-storefront`. Os nomes dos repositórios remotos e das imagens GHCR permanecem os existentes por compatibilidade.
+Os diretórios locais de e-commerce são `elinea-api`, `elinea-ecommerce-admin` e `elinea-ecommerce-storefront`. Os nomes dos repositórios remotos e das imagens GHCR permanecem os existentes por compatibilidade.
 
 O progresso da reorganização está em [docs/ecosystem/progress.md](docs/ecosystem/progress.md).
