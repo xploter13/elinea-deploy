@@ -434,3 +434,31 @@ cache, incluindo métodos, nomes explícitos, ações e middlewares.
 Os aliases polimórficos foram preservados. Um job e uma notificação
 serializados antes da mudança foram restaurados com o autoload
 otimizado. A suíte da API passou com 387 testes e 3.293 verificações.
+
+## Login único pelo Hub
+
+Uma sessão do Core abre o painel da loja e o workspace da AI vinculados
+à empresa. Cada associação individual é confirmada por uma sessão direta
+do produto e registrada em
+`PUT /api/v1/core/companies/{company}/links/{link}/identity`.
+O Core emite um código de uso único de 60 segundos. O Hub entrega o código
+ao painel na origem configurada, e o produto emite sua sessão com o papel
+local. O E-commerce preserva o segundo fator. Os logins diretos continuam
+disponíveis.
+
+Com Core e AI ativos na API unificada, o piloto usa `core:migrate`,
+`CORE_SINGLE_SIGN_ON_ENABLED` e as origens
+`CORE_SINGLE_SIGN_ON_ECOMMERCE_ORIGIN` e `CORE_SINGLE_SIGN_ON_AI_ORIGIN`.
+O Hub usa `NUXT_PUBLIC_CORE_SIGN_ON_ENABLED`. O Hub e os painéis apontam
+`NUXT_PUBLIC_CORE_API_BASE` para a base `/api/v1/core`, e os painéis
+recebem a origem do Hub em `NUXT_PUBLIC_CORE_SIGN_ON_HUB_ORIGIN`.
+
+O Chromium abriu os dois painéis com uma única sessão e confirmou também
+os dois logins diretos. A AI rejeitou a criação de campanha para um
+`viewer`. O teste da API confirmou a sessão de loja como `staff` e
+a exigência do segundo fator quando configurado. O usuário também
+confirmou o teste do fluxo em seu ambiente local, em MySQL compartilhado.
+`core:migrate` e `ai:migrate` concluíram separadamente. Passaram os
+388 testes da API e os 73 testes do SDK. A migration
+geral de normalização de CPF continua pendente nesse ambiente devido a
+cadastros duplicados preexistentes. A validação ficou no ambiente local.
