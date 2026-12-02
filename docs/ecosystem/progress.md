@@ -562,4 +562,25 @@ publicou a resposta e resolveu o chamado na Gestão. O proprietário
 conferiu a resposta e cada mudança de situação no painel da AI.
 Uma consulta ao MySQL 8.4 descartável confirmou a resolução e a
 preservação de um chamado preexistente do E-commerce na mesma tabela.
-O Hub ainda precisa da consulta com autorização por empresa e produto.
+A etapa seguinte integrou a consulta no Hub por empresa e produto.
+
+### Acompanhamento no Hub por empresa e produto
+
+O Hub passou a consultar `GET /api/v1/core/companies/{company}/support/tickets`
+pelo SDK. A navegação inclui Suporte mesmo sem um canal externo
+configurado. O proprietário seleciona a empresa, filtra por produto
+e acompanha a situação e a última resposta do chamado. Os dados
+continuam em `tickets`. A API exige propriedade ativa, o vínculo
+do produto com a empresa e, para a AI, o vínculo do workspace.
+Ao transferir um workspace, a consulta retira os chamados antigos do
+Hub e preserva seus registros na empresa de origem.
+Chamados com loja permanecem no suporte operacional do E-commerce.
+
+Passaram 400 testes da API, 73 testes do SDK e 3 testes do Hub.
+O Hub e o SDK passaram em build e verificação de tipos. Foram
+preservados 310 contratos de rota e o cache incluiu a nova consulta.
+No Chromium com MySQL 8.4 descartável, a AI abriu um chamado,
+o Hub filtrou por produto e isolou a visibilidade na troca de
+empresa, e a resposta final da Gestão apareceu na AI e no Hub.
+A consulta foi conferida em viewport móvel. O chamado de loja
+permaneceu aberto e intacto na mesma tabela.

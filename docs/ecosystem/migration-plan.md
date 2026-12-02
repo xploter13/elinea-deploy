@@ -49,7 +49,7 @@ Renomeações locais são reversíveis e preservam `.git`. Arquivos do Site prev
 | Frente | Pendência e aceite |
 |---|---|
 | API unificada | Ensaiar AI e Billing no deploy local, com importação da AI, preservação dos dados e webhooks do Billing e paridade entre os endereços canônicos e antigos. Validar o callback privado do Paperclip. Depois do aceite local, repetir as verificações em homologação e preparar o corte com uma única origem de escrita por módulo. |
-| Support | Integrar os chamados ao Hub com autorização por empresa e produto. Preservar a abertura e o acompanhamento na AI, o atendimento pela Gestão e o suporte operacional do E-commerce por loja. |
+| Support | Revalidar em homologação a consulta do Hub por empresa e produto, a abertura e o acompanhamento na AI, o atendimento pela Gestão e o suporte operacional do E-commerce por loja. |
 | Fase 11 | Fechar a home e o contexto `/e-commerce`, preservando checkout e conteúdo. Validar metadados, canonical, sitemap e 301 na hospedagem. |
 | Fase 12 | Preparar a publicação independente do Hub e da SPA da AI, incluindo os procedimentos de DNS, TLS, CORS, filas, backups e retorno. |
 | Fase 13 | Executar a matriz final de contratos, permissões, isolamento, builds, regressão visual e SEO, com evidências por ambiente. |
