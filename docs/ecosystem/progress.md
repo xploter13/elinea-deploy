@@ -421,3 +421,16 @@ real foi criada com o SDK compartilhado. Os eventos de pagamento,
 renovação, falha e cancelamento foram exercitados com respostas
 simuladas. Passaram 392 testes na API unificada e cinco na API
 Billing independente. A validação ocorreu no ambiente local.
+
+## Agrupamento dos domínios do E-commerce
+
+Os 20 subdomínios das lojas foram agrupados em `app/Modules/Ecommerce`.
+O faturamento de pedidos está em `Ecommerce/Finance`, com as assinaturas
+do ecossistema em `Billing`. O contexto de site está em
+`Ecommerce/Tenant/Context`. `Shared` contém apenas utilitários técnicos.
+
+A comparação com a versão anterior confirmou as 299 rotas com e sem
+cache, incluindo métodos, nomes explícitos, ações e middlewares.
+Os aliases polimórficos foram preservados. Um job e uma notificação
+serializados antes da mudança foram restaurados com o autoload
+otimizado. A suíte da API passou com 387 testes e 3.293 verificações.
