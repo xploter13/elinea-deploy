@@ -486,3 +486,25 @@ e no build.
 Para habilitar os convites em homologação ou produção, o Compose precisa
 repassar as variáveis do Core e o deploy precisa executar `core:migrate`.
 O checkout desses ambientes continua usando o webhook assinado do Stripe.
+
+## Ativação da loja pelo primeiro acesso
+
+Nas novas compras diretas, criar a senha pelo e-mail de boas-vindas
+confirma a identidade e vincula a loja ao Core. A ativação reaproveita
+a conta Core existente com sua credencial ou cria a primeira conta com
+a senha inicial do Admin. Cada compra direta tem sua própria empresa
+quando o pedido não carrega uma empresa autorizada. Compras com uma
+empresa autorizada reaproveitam seu vínculo no provisionamento.
+
+O e-mail usa o logotipo do Site, conserva o acesso direto ao Admin e
+informa o endereço do Hub. Os convites de versões anteriores continuam
+resgatáveis pelo prazo original. O provisionamento autorizado da AI
+agora associa o proprietário ativo do workspace à conta que autorizou
+a operação. A disponibilidade do workspace continua sendo um estado
+separado da confirmação do pagamento no Billing.
+
+Passaram 397 testes da API e oito testes de infraestrutura. O e-mail
+foi conferido no Chromium com dados fictícios. O Compose foi validado
+com os exemplos dos dois ambientes, e agora repassa as variáveis do
+Core para a API, o Horizon e o scheduler. O script roda `core:migrate`
+quando o módulo está habilitado. A validação ficou no ambiente local.

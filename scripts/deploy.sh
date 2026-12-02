@@ -194,6 +194,11 @@ fi
 
 echo "Executando migrations..."
 "${compose[@]}" run --rm api php artisan migrate --force
+"${compose[@]}" run --rm api sh -c '
+  case "$CORE_MODULE_ENABLED" in
+    true|1) exec php artisan core:migrate --force ;;
+  esac
+'
 
 echo "Iniciando serviços..."
 "${compose[@]}" up -d

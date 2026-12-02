@@ -99,6 +99,13 @@ docker compose --env-file .env.production -p elinea-production -f compose.yml -f
 
 Cadastre no Stripe o webhook do E-commerce em `https://api.elinea.com.br/stripe/webhook` e grave o signing secret em `STRIPE_WEBHOOK_SECRET`.
 
+Para habilitar o acesso pelo Hub, configure `CORE_MODULE_ENABLED=true`,
+`CORE_SINGLE_SIGN_ON_ENABLED=true`, `CORE_HUB_URL` e as origens dos painéis
+em `CORE_SINGLE_SIGN_ON_ECOMMERCE_ORIGIN` e `CORE_SINGLE_SIGN_ON_AI_ORIGIN`.
+O script de deploy roda `core:migrate` quando o Core está habilitado.
+Em um deploy manual, execute também `php artisan core:migrate --force`
+no serviço da API antes de iniciar os consumidores.
+
 ## Homologação sob demanda
 
 Para iniciar:
