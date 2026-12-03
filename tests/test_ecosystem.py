@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import tempfile
 import unittest
 
 
@@ -88,6 +89,37 @@ class EcosystemContracts(unittest.TestCase):
             with self.subTest(script=path.name):
                 self.assertNotIn(b'\r\n', path.read_bytes())
                 subprocess.run(['bash', '-n', str(path)], check=True, capture_output=True)
+
+    def test_deploy_runs_only_enabled_module_migrations(self):
+        runner = DEPLOY / 'scripts/migrate-api.sh'
+        with tempfile.TemporaryDirectory() as temporary:
+            php = Path(temporary) / 'php'
+            php.write_text('#!/bin/sh\nprintf "%s\\n" "$2"\n[ "$2" != "${FAILING_MIGRATION:-}" ]\n')
+            php.chmod(0o755)
+            base_env = {'PATH': temporary + os.pathsep + os.defpath}
+            active_env = {
+                'CORE_MODULE_ENABLED': 'true',
+                'AI_MODULE_ENABLED': '1',
+                'AI_ENCRYPTION_KEY': 'fixture',
+                'BILLING_MODULE_ENABLED': 'true',
+                'BILLING_DB_CONNECTION': 'pgsql',
+                'BILLING_DB_HOST': 'postgres.test',
+                'BILLING_DB_DATABASE': 'billing',
+                'BILLING_DB_USERNAME': 'billing',
+            }
+            cases = [
+                ({}, 0, ['migrate']),
+                (active_env, 0, ['migrate', 'core:migrate', 'ai:migrate', 'billing:migrate']),
+                ({**active_env, 'FAILING_MIGRATION': 'ai:migrate'}, 1, ['migrate', 'core:migrate', 'ai:migrate']),
+                ({**active_env, 'AI_ENCRYPTION_KEY': ''}, 1, []),
+                ({**active_env, 'BILLING_DB_HOST': ''}, 1, []),
+                ({**active_env, 'BILLING_DB_CONNECTION': 'sqlite', 'BILLING_DB_DATABASE': ':memory:'}, 1, []),
+            ]
+            for env, exit_code, commands in cases:
+                with self.subTest(env=env):
+                    result = subprocess.run(['sh', str(runner)], env={**base_env, **env}, capture_output=True, text=True)
+                    self.assertEqual(result.returncode, exit_code, result.stderr)
+                    self.assertEqual(result.stdout.splitlines(), commands)
 
 
 if __name__ == '__main__':

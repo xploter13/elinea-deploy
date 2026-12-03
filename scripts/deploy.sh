@@ -10,6 +10,9 @@ version=$(date -u +%Y.%m.%d-%H%M%S)
 action=deploy
 dry_run=0
 version_set=0
+legacy_ai=0
+legacy_billing=0
+paperclip=0
 repositories=(elinea-api elinea-ecommerce-admin elinea-gestao elinea-ecommerce-storefront elinea-sdk elinea-ui elinea-site)
 
 usage() {
@@ -26,6 +29,9 @@ Flags:
   -y, --yes                       Confirma produção sem prompt.
   --source-root DIRETORIO         Local dos sete repositórios.
   --skip-update                   Usa fontes locais sem fetch.
+  --legacy-ai                     Inclui o proxy do endereço antigo da AI.
+  --legacy-billing                Inclui o proxy do endereço antigo do Billing.
+  --paperclip                     Inclui a ponte privada do Paperclip existente.
   --stop                         Desliga somente homologação, preservando dados.
   --dry-run                      Mostra o plano sem alterar arquivos ou serviços.
   -h, --help                     Mostra esta ajuda.
@@ -46,7 +52,7 @@ fail() {
 }
 
 on_error() {
-  echo "Deploy interrompido. Consulte a saída acima; os containers existentes não foram removidos." >&2
+  echo "Deploy interrompido. Consulte a saída acima e o estado do projeto Compose." >&2
 }
 trap on_error ERR
 
@@ -70,6 +76,9 @@ while [[ $# -gt 0 ]]; do
     --source-root) require_value "$@"; source_root=$2; shift 2 ;;
     -y|--yes) DEPLOY_YES=1; shift ;;
     --skip-update) SKIP_SOURCE_UPDATE=1; shift ;;
+    --legacy-ai) legacy_ai=1; shift ;;
+    --legacy-billing) legacy_billing=1; shift ;;
+    --paperclip) paperclip=1; shift ;;
     --stop) action=stop; shift ;;
     --dry-run) dry_run=1; shift ;;
     -h|--help|help) usage; exit 0 ;;
@@ -105,17 +114,22 @@ case "$environment" in
     ;;
 esac
 
+compose=(docker compose --env-file "$env_file" -p "$project" -f "$deploy_root/compose.yml" -f "$override_file")
+[[ "$legacy_ai" == 0 ]] || compose+=(-f "$deploy_root/compose.legacy-ai.yml")
+[[ "$legacy_billing" == 0 ]] || compose+=(-f "$deploy_root/compose.legacy-billing.yml")
+[[ "$paperclip" == 0 ]] || compose+=(-f "$deploy_root/compose.paperclip.yml")
+
 if [[ "$dry_run" == 1 ]]; then
   update_sources=sim
   [[ "${SKIP_SOURCE_UPDATE:-0}" != 1 ]] || update_sources=não
   printf 'Ação: %s\nAmbiente: %s\nBranch: %s\nProjeto Compose: %s\nTag: %s-%s\nFontes: %s\nAtualizar fontes: %s\n' \
     "$action" "$environment" "$branch" "$project" "$environment" "$version" "$source_root" "$update_sources"
+  printf 'Proxy legado da AI: %s\nProxy legado do Billing: %s\nPonte Paperclip: %s\n' "$legacy_ai" "$legacy_billing" "$paperclip"
   exit 0
 fi
 
 if [[ "$action" == stop ]]; then
-  exec docker compose --env-file "$env_file" -p "$project" \
-    -f "$deploy_root/compose.yml" -f "$override_file" down
+  exec "${compose[@]}" down
 fi
 
 for command in docker git awk; do
@@ -123,7 +137,32 @@ for command in docker git awk; do
 done
 
 [[ -f "$env_file" ]] || fail "arquivo não encontrado: $env_file"
-[[ "$version" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "versão inválida: $version"
+
+export IMAGE_TAG="$environment-$version"
+"${compose[@]}" config --quiet
+compose_settings=$("${compose[@]}" config --environment)
+setting() {
+  awk -v prefix="$1=" 'index($0, prefix) == 1 { print substr($0, length(prefix) + 1); exit }' <<< "$compose_settings"
+}
+enabled() {
+  local value
+  value=$(setting "$1")
+  [[ "$value" == true || "$value" == 1 ]]
+}
+if [[ "$legacy_ai" == 1 || "$paperclip" == 1 ]]; then
+  enabled AI_MODULE_ENABLED || fail "o proxy legado da AI e a ponte Paperclip exigem AI_MODULE_ENABLED=true"
+fi
+if [[ "$legacy_billing" == 1 ]]; then
+  enabled BILLING_MODULE_ENABLED || fail "o proxy legado do Billing exige BILLING_MODULE_ENABLED=true"
+fi
+api_host="api.$(setting DOMAIN)"
+ai_host=$(setting AI_LEGACY_HOST)
+billing_host=$(setting BILLING_LEGACY_HOST)
+if [[ "$legacy_ai" == 1 && "$ai_host" == "$api_host" ]] ||
+   [[ "$legacy_billing" == 1 && "$billing_host" == "$api_host" ]] ||
+   [[ "$legacy_ai" == 1 && "$legacy_billing" == 1 && "$ai_host" == "$billing_host" ]]; then
+  fail "use hosts diferentes para a API unificada e cada proxy legado"
+fi
 
 if [[ "$environment" == production && "${DEPLOY_YES:-0}" != 1 ]]; then
   [[ -t 0 ]] || fail "produção exige terminal interativo ou --yes"
@@ -157,27 +196,13 @@ else
 fi
 
 echo "Construindo imagens $environment-$version..."
-"$deploy_root/scripts/build-images-local.sh" "$environment" "$source_root" "$version"
+REGISTRY_NAMESPACE="$(setting REGISTRY_NAMESPACE)" \
+  NUXT_PUBLIC_SITE_URL="$(setting NUXT_PUBLIC_SITE_URL)" \
+  NUXT_PUBLIC_HUB_URL="$(setting NUXT_PUBLIC_HUB_URL)" \
+  NUXT_PUBLIC_CORE_API_BASE="$(setting NUXT_PUBLIC_CORE_API_BASE)" \
+  NUXT_PUBLIC_BILLING_API_BASE="$(setting NUXT_PUBLIC_BILLING_API_BASE)" \
+  "$deploy_root/scripts/build-images-local.sh" "$environment" "$source_root" "$version"
 
-temporary_env=$(mktemp "$deploy_root/.env.deploy.XXXXXX")
-awk -v value="$environment-$version" '
-  BEGIN { updated = 0 }
-  /^IMAGE_TAG=/ { print "IMAGE_TAG=" value; updated = 1; next }
-  { print }
-  END { if (!updated) print "IMAGE_TAG=" value }
-' "$env_file" > "$temporary_env"
-chmod 600 "$temporary_env"
-mv "$temporary_env" "$env_file"
-
-compose=(
-  docker compose
-  --env-file "$env_file"
-  -p "$project"
-  -f "$deploy_root/compose.yml"
-  -f "$override_file"
-)
-
-"${compose[@]}" config --quiet
 docker network inspect elinea-proxy >/dev/null 2>&1 || docker network create elinea-proxy >/dev/null
 "${compose[@]}" up -d mysql redis
 
@@ -193,12 +218,7 @@ if [[ "$environment" == production ]]; then
 fi
 
 echo "Executando migrations..."
-"${compose[@]}" run --rm api php artisan migrate --force
-"${compose[@]}" run --rm api sh -c '
-  case "$CORE_MODULE_ENABLED" in
-    true|1) exec php artisan core:migrate --force ;;
-  esac
-'
+"${compose[@]}" run --rm -T api sh -se < "$deploy_root/scripts/migrate-api.sh"
 
 echo "Iniciando serviços..."
 "${compose[@]}" up -d
@@ -220,9 +240,31 @@ done
 [[ "$horizon_ready" == 1 ]] || fail "Horizon não iniciou um supervisor no prazo esperado"
 "${compose[@]}" exec -T site wget -qO /dev/null http://127.0.0.1/
 "${compose[@]}" exec -T api-web wget -qO /dev/null http://127.0.0.1/
+if enabled AI_MODULE_ENABLED; then
+  "${compose[@]}" exec -T api-web wget -qO /dev/null http://127.0.0.1/api/v1/ai/health/ready
+fi
+if enabled BILLING_MODULE_ENABLED; then
+  "${compose[@]}" exec -T api-web wget -qO /dev/null http://127.0.0.1/api/v1/billing/health/live
+fi
+if [[ "$legacy_ai" == 1 ]]; then
+  "${compose[@]}" exec -T legacy-ai wget -qO /dev/null http://127.0.0.1/api/v1/health/ready
+fi
+if [[ "$legacy_billing" == 1 ]]; then
+  "${compose[@]}" exec -T legacy-billing wget -qO /dev/null http://127.0.0.1/api/v1/health/live
+fi
 "${compose[@]}" exec -T admin wget -qO /dev/null http://127.0.0.1/
 "${compose[@]}" exec -T gestao wget -qO /dev/null http://127.0.0.1/
 "${compose[@]}" exec -T storefront wget -qO /dev/null http://127.0.0.1:3000/
 "${compose[@]}" ps
+
+temporary_env=$(mktemp "$deploy_root/.env.deploy.XXXXXX")
+trap 'rm -f "$temporary_env"' EXIT
+awk -v value="$IMAGE_TAG" '
+  BEGIN { updated = 0 }
+  /^IMAGE_TAG=/ { print "IMAGE_TAG=" value; updated = 1; next }
+  { print }
+  END { if (!updated) print "IMAGE_TAG=" value }
+' "$env_file" > "$temporary_env"
+mv "$temporary_env" "$env_file"
 
 echo "Deploy concluído: $environment-$version"

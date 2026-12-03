@@ -652,3 +652,14 @@ a execução local do Compose, o Chromium com respostas simuladas e
 os checks da API unificada para CORS e login único. O procedimento
 registra DNS, TLS, filas, backups, rollback e o que falta validar em
 homologação. [Relatório da Fase 12](phase-12-infra.md).
+
+### Ensaio do Deploy de AI e Billing
+
+O `elinea-deploy` configura AI e Billing por ambiente e aplica as
+migrations dos módulos ativos. Testamos a importação do PostgreSQL da AI
+para MySQL, a reutilização do Billing em PostgreSQL, os proxies legados,
+o webhook assinado e a ponte privada do Paperclip com dados fictícios.
+Passaram 30 verificações HTTP, 403 testes da API e nove de infraestrutura.
+O build do Site recebeu as bases do Core e do Billing. Falta repetir o
+ensaio com a configuração e os dados autorizados de homologação.
+[Roteiro da transição](unified-api-deploy.md).

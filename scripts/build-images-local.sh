@@ -11,10 +11,12 @@ case "$environment" in
   homologation)
     branch=develop
     api_url=https://api.homolog.elinea.com.br/api/v1
+    site_url=https://homolog.elinea.com.br
     ;;
   production)
     branch=master
     api_url=https://api.elinea.com.br/api/v1
+    site_url=https://elinea.com.br
     ;;
   *)
     echo "Uso: $0 {homologation|production} [diretorio-dos-fontes] [versao]" >&2
@@ -54,6 +56,10 @@ build_image elinea-site \
   --file "$deploy_root/docker/static.Dockerfile" \
   --build-arg APP_DIR=elinea-site \
   --build-arg NUXT_PUBLIC_API_BASE="$api_url" \
+  --build-arg NUXT_PUBLIC_SITE_URL="${NUXT_PUBLIC_SITE_URL:-$site_url}" \
+  --build-arg NUXT_PUBLIC_HUB_URL="${NUXT_PUBLIC_HUB_URL:-}" \
+  --build-arg NUXT_PUBLIC_CORE_API_BASE="${NUXT_PUBLIC_CORE_API_BASE:-}" \
+  --build-arg NUXT_PUBLIC_BILLING_API_BASE="${NUXT_PUBLIC_BILLING_API_BASE:-}" \
   "$source_root"
 
 for app in elinea-ecommerce-admin elinea-gestao; do

@@ -48,7 +48,7 @@ Renomeações locais são reversíveis e preservam `.git`. Arquivos do Site prev
 
 | Frente | Pendência e aceite |
 |---|---|
-| API unificada | Ensaiar AI e Billing no deploy local, com importação da AI, preservação dos dados e webhooks do Billing e paridade entre os endereços canônicos e antigos. Validar o callback privado do Paperclip. Depois do aceite local, repetir as verificações em homologação e preparar o corte com uma única origem de escrita por módulo. |
+| API unificada | Deploy local ensaiado com dados fictícios. Repetir a importação da AI, a verificação do banco e do webhook do Billing e o callback privado do Paperclip em homologação. Confirmar o corte com uma única origem de escrita por módulo. [Roteiro da transição](unified-api-deploy.md). |
 | Support | Revalidar em homologação a consulta do Hub por empresa e produto, a abertura e o acompanhamento na AI, o atendimento pela Gestão e o suporte operacional do E-commerce por loja. |
 | Fase 11 | Home e contexto `/e-commerce` validados localmente. Revalidar metadados, sitemap, 301 e retorno do checkout na hospedagem de homologação. |
 | Fase 12 | Builds independentes, execução Compose e acesso validados localmente. Publicar os painéis e conferir DNS, TLS, CORS e acesso aos produtos em homologação. Veja o [procedimento da Fase 12](phase-12-infra.md). |

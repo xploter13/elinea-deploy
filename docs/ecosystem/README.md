@@ -16,6 +16,7 @@ Este diretório mantém o registro versionável da migração coordenada entre r
 - [Integração entre Hub e produtos](phase-10-integracao.md).
 - [Site institucional e migração de URLs](phase-11-site.md).
 - [Publicação independente do Hub e da SPA da AI](phase-12-infra.md).
+- [Transição da AI e do Billing no Deploy](unified-api-deploy.md).
 - [Decisões arquiteturais](adrs/0002-ui-painel.md).
 - [Plano incremental e aceite por fase](migration-plan.md).
 - [Inventário inicial dos repositórios](baseline/repositories.json).

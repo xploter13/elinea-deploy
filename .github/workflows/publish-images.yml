@@ -43,8 +43,10 @@ jobs:
 
           if [[ "$RELEASE_ENVIRONMENT" == "production" ]]; then
             echo "api_url=https://api.elinea.com.br/api/v1" >> "$GITHUB_OUTPUT"
+            echo "site_url=https://elinea.com.br" >> "$GITHUB_OUTPUT"
           else
             echo "api_url=https://api.homolog.elinea.com.br/api/v1" >> "$GITHUB_OUTPUT"
+            echo "site_url=https://homolog.elinea.com.br" >> "$GITHUB_OUTPUT"
           fi
 
           echo "tag=$RELEASE_ENVIRONMENT-$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
@@ -159,8 +161,10 @@ jobs:
           build-args: |
             APP_DIR=elinea-site
             NUXT_PUBLIC_API_BASE=${{ steps.release.outputs.api_url }}
-            NUXT_PUBLIC_SITE_URL=${{ vars.NUXT_PUBLIC_SITE_URL }}
+            NUXT_PUBLIC_SITE_URL=${{ vars.NUXT_PUBLIC_SITE_URL || steps.release.outputs.site_url }}
             NUXT_PUBLIC_HUB_URL=${{ vars.NUXT_PUBLIC_HUB_URL }}
+            NUXT_PUBLIC_CORE_API_BASE=${{ vars[format('NUXT_PUBLIC_{0}_CORE_API_BASE', inputs.environment == 'production' && 'PROD' || 'HML')] }}
+            NUXT_PUBLIC_BILLING_API_BASE=${{ vars[format('NUXT_PUBLIC_{0}_BILLING_API_BASE', inputs.environment == 'production' && 'PROD' || 'HML')] }}
           tags: |
             ghcr.io/${{ github.repository_owner }}/elinea-site:${{ inputs.environment }}
             ghcr.io/${{ github.repository_owner }}/elinea-site:${{ steps.release.outputs.tag }}

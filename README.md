@@ -131,6 +131,12 @@ Cada painel tem publicação de imagem, configuração e rollback próprios.
 Consulte o [procedimento da Fase 12](docs/ecosystem/phase-12-infra.md)
 para configurar as origens, validar a imagem e publicar um painel por vez.
 
+## AI e Billing na API unificada
+
+Consulte o [roteiro da transição](docs/ecosystem/unified-api-deploy.md)
+para preparar os bancos, ativar os módulos e preservar os endereços
+anteriores, as filas e o Paperclip.
+
 ## Atualização e rollback
 
 Depois de publicar uma nova versão, defina a tag imutável no arquivo do ambiente, por exemplo:

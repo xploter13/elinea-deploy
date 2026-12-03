@@ -1,6 +1,7 @@
 .env
 .env.production
 .env.homologation
+.env.deploy.*
 .env.spa.*
 !.env.spa.example
 .sources/
