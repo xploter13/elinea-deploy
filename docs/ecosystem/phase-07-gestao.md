@@ -1,5 +1,9 @@
 # Fase 7 — Gestão
 
+A sessão separada descrita neste relatório foi substituída pela sessão
+de super administrador da Gestão. Consulte a
+[atualização da administração](progress.md#sessão-única-na-gestão-e-cadastro-de-super-administradores).
+
 O catálogo e as assinaturas do Core descritos no aceite original foram
 substituídos por vínculos com lojas e tenants antes da Fase 8. Consulte
 [a revisão do Core](progress.md#revisão-do-core-antes-da-fase-8).

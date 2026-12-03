@@ -584,3 +584,47 @@ o Hub filtrou por produto e isolou a visibilidade na troca de
 empresa, e a resposta final da Gestão apareceu na AI e no Hub.
 A consulta foi conferida em viewport móvel. O chamado de loja
 permaneceu aberto e intacto na mesma tabela.
+
+### Sessão única na Gestão e cadastro de super administradores
+
+A área Ecossistema usa o topbar, os cards e as tabelas das demais
+páginas da Gestão. O SDK usa a sessão da plataforma para acessar
+`/api/v1/core/management` na API unificada. O servidor exige
+um super administrador ativo. As rotas do operador Core continuam
+válidas para clientes existentes. A auditoria distingue o ID da
+Gestão do ID em `core_users`.
+
+Em **Sistema → Super administradores**, o super administrador
+pode consultar e cadastrar contas internas. A API grava o nível
+super em `users` e usa o fluxo existente para autenticar a nova conta.
+A Gestão usa `NUXT_PUBLIC_API_BASE` e a API exige o módulo Core ativo.
+
+Passaram 402 testes da API, 73 testes do SDK e 40 testes da Gestão.
+O SDK e a Gestão passaram em build e verificação de tipos. O cache
+de rotas preservou os 311 contratos anteriores. No Chromium com
+MySQL descartável, um administrador de loja foi bloqueado, um
+super administrador entrou no Core com o login da Gestão e resolveu
+um chamado na tabela padrão. Uma nova conta foi cadastrada pelo
+menu Sistema e entrou na Gestão e no Core com as próprias credenciais.
+
+### Identidade do Hub na tabela users
+
+As credenciais do Hub passaram a usar `users`. A migração preserva
+os IDs de acesso em `core_identity_profiles` e conserva empresas,
+membros, auditoria, provisionamento, vínculos e sessões. Contas
+de loja permanecem no fluxo do E-commerce. A ativação de uma nova
+loja pode associar o perfil do Hub diretamente à conta confirmada.
+
+Passaram 403 testes da API. No MySQL 8.4 descartável, registros e
+credenciais de lojas permaneceram intactos, inclusive quando o ID ou
+o e-mail coincidia com um registro do Core. O ensaio verificou sessão
+antiga, novos logins, referências de provisionamento, chaves
+estrangeiras e a reaplicação da migration. A retirada da tabela antiga
+foi exercitada primeiro no ambiente descartável.
+
+A migração também foi aplicada ao banco local após restaurar e
+conferir o backup em outra instância. A comparação preservou os
+usuários existentes, as empresas, os vínculos e as sessões. Os
+logins do Hub, da loja e da Gestão passaram com contas temporárias
+em transações revertidas ao final. As demais migrations pendentes
+ficaram fora desta operação.
