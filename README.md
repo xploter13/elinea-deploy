@@ -125,6 +125,12 @@ docker compose --env-file .env.homologation -p elinea-homologation -f compose.ym
 
 O comando `down` preserva os volumes e o banco de homologação. Não utilize `down -v`, pois essa opção exclui os dados do ambiente.
 
+## Hub e painel da AI
+
+Cada painel tem publicação de imagem, configuração e rollback próprios.
+Consulte o [procedimento da Fase 12](docs/ecosystem/phase-12-infra.md)
+para configurar as origens, validar a imagem e publicar um painel por vez.
+
 ## Atualização e rollback
 
 Depois de publicar uma nova versão, defina a tag imutável no arquivo do ambiente, por exemplo:

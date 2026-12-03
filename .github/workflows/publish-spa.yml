@@ -1,0 +1,145 @@
+name: Publicar Hub ou painel da AI
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: Painel a publicar
+        type: choice
+        required: true
+        options: [hub, ai]
+      environment:
+        description: Ambiente da imagem
+        type: choice
+        required: true
+        options: [homologation, production]
+      version:
+        description: Versão da imagem, por exemplo 2026.12.03-1
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-spa-${{ inputs.app }}-${{ inputs.environment }}
+  cancel-in-progress: false
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: ${{ inputs.environment }}
+    env:
+      SOURCE_REF: ${{ inputs.environment == 'production' && 'master' || 'develop' }}
+      APP_DIR: elinea-${{ inputs.app }}-spa
+    steps:
+      - name: Validar dados da publicação
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ inputs.version }}
+          NUXT_PUBLIC_CORE_API_BASE: ${{ vars.NUXT_PUBLIC_CORE_API_BASE }}
+          NUXT_PUBLIC_AI_API_BASE: ${{ vars.NUXT_PUBLIC_AI_API_BASE }}
+          NUXT_PUBLIC_CORE_SIGN_ON_HUB_ORIGIN: ${{ vars.NUXT_PUBLIC_CORE_SIGN_ON_HUB_ORIGIN }}
+        run: |
+          if [[ ! "$RELEASE_VERSION" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]{0,95}$ ]]; then
+            echo 'Informe uma versão válida para a imagem.' >&2
+            exit 1
+          fi
+
+          node --input-type=module <<'JS'
+          function validateHttps(name, originOnly = false) {
+            const value = process.env[name];
+            let url;
+            try { url = new URL(value); } catch { /* Report the variable name below. */ }
+            if (!url || url.protocol !== 'https:' || url.username || url.password || url.search || url.hash || (originOnly && url.origin !== value)) {
+              console.error(`Configure ${name} com ${originOnly ? 'uma origem HTTPS sem barra final' : 'uma URL HTTPS'} no ambiente do GitHub.`);
+              process.exitCode = 1;
+            }
+          }
+
+          if (process.env.APP_DIR === 'elinea-hub-spa') {
+            validateHttps('NUXT_PUBLIC_CORE_API_BASE');
+          } else {
+            validateHttps('NUXT_PUBLIC_AI_API_BASE');
+            if (process.env.NUXT_PUBLIC_CORE_SIGN_ON_HUB_ORIGIN) {
+              validateHttps('NUXT_PUBLIC_CORE_SIGN_ON_HUB_ORIGIN', true);
+              validateHttps('NUXT_PUBLIC_CORE_API_BASE');
+            }
+          }
+          JS
+
+      - name: Baixar configuração de deploy
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.SOURCE_REF }}
+          path: workspace/elinea-deploy
+          persist-credentials: false
+
+      - name: Baixar painel selecionado
+        uses: actions/checkout@v4
+        with:
+          repository: xploter13/${{ inputs.app == 'hub' && 'elinea-hub-spa' || 'eliena-ai-spa' }}
+          token: ${{ secrets.REPOSITORIES_TOKEN }}
+          ref: ${{ env.SOURCE_REF }}
+          path: workspace/${{ env.APP_DIR }}
+          persist-credentials: false
+
+      - name: Baixar SDK
+        uses: actions/checkout@v4
+        with:
+          repository: xploter13/elinea-sdk
+          token: ${{ secrets.REPOSITORIES_TOKEN }}
+          ref: ${{ env.SOURCE_REF }}
+          path: workspace/elinea-sdk
+          persist-credentials: false
+
+      - name: Baixar UI
+        uses: actions/checkout@v4
+        with:
+          repository: xploter13/elinea-ui
+          token: ${{ secrets.REPOSITORIES_TOKEN }}
+          ref: ${{ env.SOURCE_REF }}
+          path: workspace/elinea-ui
+          persist-credentials: false
+
+      - name: Preparar contexto do build
+        run: cp workspace/elinea-deploy/root.dockerignore workspace/.dockerignore
+
+      - name: Configurar Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Autenticar no GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Publicar imagem estática
+        id: image
+        uses: docker/build-push-action@v6
+        with:
+          context: workspace
+          file: workspace/elinea-deploy/docker/static.Dockerfile
+          push: true
+          tags: ghcr.io/${{ github.repository_owner }}/${{ env.APP_DIR }}:${{ inputs.environment }}-${{ inputs.version }}
+          build-args: |
+            APP_DIR=${{ env.APP_DIR }}
+            NUXT_PUBLIC_CORE_API_BASE=${{ vars.NUXT_PUBLIC_CORE_API_BASE }}
+            NUXT_PUBLIC_CORE_SIGN_ON_ENABLED=${{ vars.NUXT_PUBLIC_CORE_SIGN_ON_ENABLED }}
+            NUXT_PUBLIC_CORE_SIGN_ON_HUB_ORIGIN=${{ vars.NUXT_PUBLIC_CORE_SIGN_ON_HUB_ORIGIN }}
+            NUXT_PUBLIC_ECOMMERCE_ADMIN_URL=${{ vars.NUXT_PUBLIC_ECOMMERCE_ADMIN_URL }}
+            NUXT_PUBLIC_ECOMMERCE_CHECKOUT_URL=${{ vars.NUXT_PUBLIC_ECOMMERCE_CHECKOUT_URL }}
+            NUXT_PUBLIC_AI_URL=${{ vars.NUXT_PUBLIC_AI_URL }}
+            NUXT_PUBLIC_AI_API_BASE=${{ vars.NUXT_PUBLIC_AI_API_BASE }}
+            NUXT_PUBLIC_SUPPORT_URL=${{ vars.NUXT_PUBLIC_SUPPORT_URL }}
+          cache-from: type=gha,scope=${{ env.APP_DIR }}-${{ inputs.environment }}
+          cache-to: type=gha,mode=max,scope=${{ env.APP_DIR }}-${{ inputs.environment }}
+
+      - name: Registrar referência da imagem
+        env:
+          IMAGE_REFERENCE: ghcr.io/${{ github.repository_owner }}/${{ env.APP_DIR }}@${{ steps.image.outputs.digest }}
+        run: |
+          printf 'Imagem para o Compose: `%s`\n' "$IMAGE_REFERENCE" >> "$GITHUB_STEP_SUMMARY"

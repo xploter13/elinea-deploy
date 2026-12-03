@@ -1,0 +1,34 @@
+name: ${SPA_PROJECT:?Defina SPA_PROJECT}
+
+services:
+  spa:
+    image: ${SPA_IMAGE:?Defina SPA_IMAGE}
+    restart: unless-stopped
+    networks: [proxy]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1/index.html]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=elinea-proxy
+      - traefik.http.routers.${SPA_PROJECT}.rule=Host(`${SPA_HOST:?Defina SPA_HOST}`)
+      - traefik.http.routers.${SPA_PROJECT}.entrypoints=websecure
+      - traefik.http.routers.${SPA_PROJECT}.priority=100
+      - traefik.http.routers.${SPA_PROJECT}.tls.certresolver=cloudflare
+      - traefik.http.routers.${SPA_PROJECT}.middlewares=security-headers@file,compress@file
+      - traefik.http.routers.${SPA_PROJECT}.service=${SPA_PROJECT}
+      - traefik.http.services.${SPA_PROJECT}.loadbalancer.server.port=80
+    mem_limit: 64m
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+
+networks:
+  proxy:
+    name: elinea-proxy
+    external: true

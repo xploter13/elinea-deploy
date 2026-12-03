@@ -642,3 +642,13 @@ tipos e a geração estática. O Chromium confirmou a navegação e os
 fluxos de checkout com APIs simuladas. O
 [relatório da Fase 11](phase-11-site.md) registra o que precisa ser
 revalidado no domínio de homologação.
+
+### Fase 12 — Publicação independente do Hub e da SPA da AI
+
+O workflow manual publica um painel por vez. Cada painel tem sua
+imagem estática, projeto Compose, host e referência de rollback.
+Passaram os builds Docker, os testes e os typechecks dos painéis,
+a execução local do Compose, o Chromium com respostas simuladas e
+os checks da API unificada para CORS e login único. O procedimento
+registra DNS, TLS, filas, backups, rollback e o que falta validar em
+homologação. [Relatório da Fase 12](phase-12-infra.md).
