@@ -628,3 +628,17 @@ usuários existentes, as empresas, os vínculos e as sessões. Os
 logins do Hub, da loja e da Gestão passaram com contas temporárias
 em transações revertidas ao final. As demais migrations pendentes
 ficaram fora desta operação.
+
+### Fase 11 — Site institucional
+
+A home apresenta as duas soluções e vincula a Área do cliente quando
+o Hub está configurado. A apresentação, os planos e a contratação
+de lojas passaram para `/e-commerce`. O Nginx local confirmou os
+301 do inventário e preservou os parâmetros. A confirmação do
+checkout lê o pedido após a restauração da rota estática.
+
+Passaram 24 testes do Site, oito de infraestrutura, a verificação de
+tipos e a geração estática. O Chromium confirmou a navegação e os
+fluxos de checkout com APIs simuladas. O
+[relatório da Fase 11](phase-11-site.md) registra o que precisa ser
+revalidado no domínio de homologação.
