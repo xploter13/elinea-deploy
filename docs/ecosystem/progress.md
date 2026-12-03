@@ -663,3 +663,11 @@ Passaram 30 verificações HTTP, 403 testes da API e nove de infraestrutura.
 O build do Site recebeu as bases do Core e do Billing. Falta repetir o
 ensaio com a configuração e os dados autorizados de homologação.
 [Roteiro da transição](unified-api-deploy.md).
+
+### Fase 13 — Validação local
+
+Passaram as suítes das quatro APIs, os builds e testes dos frontends,
+os checks de SEO e os fluxos de autenticação e Support no Chromium
+com dados fictícios. O SDK recebeu um ajuste de tipagem que restabeleceu
+o build SSR do Storefront. A auditoria de dependências registrou avisos
+críticos e altos a tratar antes do aceite. [Matriz da Fase 13](phase-13-validation.md).

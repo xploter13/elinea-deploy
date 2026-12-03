@@ -11,9 +11,14 @@ assert.ok(['ecommerce-admin', 'gestao'].includes(application), 'Unsupported pane
 const screenshotPrefix = application === 'gestao' ? 'gestao' : 'admin'
 const workspace = fileURLToPath(new URL('../../../', import.meta.url))
 const beforeDir = process.env.ELINEA_PANEL_BEFORE_DIR || process.env.ELINEA_ADMIN_BEFORE_DIR
-assert.ok(beforeDir, 'Set ELINEA_ADMIN_BEFORE_DIR to the saved pre-migration Nuxt .output directory')
+const staticOrigin = process.env.ELINEA_PANEL_URL ? new URL(process.env.ELINEA_PANEL_URL).origin : undefined
+assert.ok(beforeDir || staticOrigin, 'Set the pre-migration Nuxt .output directory or ELINEA_PANEL_URL for a local static smoke test')
 const afterDir = process.env.ELINEA_ADMIN_AFTER_DIR || join(workspace, `elinea-${application}/.output`)
 const artifacts = process.env.ELINEA_UI_ARTIFACTS_DIR || join(tmpdir(), 'elinea-ui-regression')
+const builds = staticOrigin ? [{ label: 'after', origin: staticOrigin }] : [
+ { label: 'before', origin: 'http://127.0.0.1:4101', directory: beforeDir },
+ { label: 'after', origin: 'http://127.0.0.1:4102', directory: afterDir },
+]
 
 const routePath = application === 'gestao' ? '/platform/users' : '/customers'
 const heading = application === 'gestao' ? 'Usuários' : 'Clientes'
@@ -26,11 +31,13 @@ const results = []
 await mkdir(artifacts, { recursive: true })
 const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
 try {
- for (const [label, directory, port] of [['before', beforeDir, 4101], ['after', afterDir, 4102]]) {
-  const server = spawn(process.execPath, [directory + '/server/index.mjs'], { cwd: directory, env: { ...process.env, NITRO_HOST: '127.0.0.1', NITRO_PORT: String(port) }, stdio: 'ignore' })
+ for (const { label, directory, origin } of builds) {
+  const server = directory && spawn(process.execPath, [directory + '/server/index.mjs'], {
+   cwd: directory, env: { ...process.env, NITRO_HOST: '127.0.0.1', NITRO_PORT: new URL(origin).port }, stdio: 'ignore',
+  })
   try {
    let ready = false
-   for (let i = 0; i < 100; i++) { try { const response = await fetch(`http://127.0.0.1:${port}/login`); if (response.ok) { ready = true; break } } catch {} await new Promise(resolve => setTimeout(resolve, 100)) }
+   for (let i = 0; i < 100; i++) { try { const response = await fetch(origin + '/login'); if (response.ok) { ready = true; break } } catch {} await new Promise(resolve => setTimeout(resolve, 100)) }
    assert.ok(ready, `${label} server failed to start`)
    for (const [theme, width, height] of [['light',1440,1000],['dark',1440,1000],['light',390,844]]) {
     const context = await browser.newContext({ viewport: { width, height }, colorScheme: theme === 'dark' ? 'dark' : 'light', reducedMotion: 'reduce' })
@@ -44,12 +51,12 @@ try {
       const body = path === '/auth/me' ? { data: user } : path === '/configuration/permissions' ? { data: { plan_modules: modules, roles: [], permissions: [], matrix: {} } } : path === '/site' ? { data: site } : path === '/sites' ? { data: [site] } : (path === '/users' || path === '/platform/users') ? { data: [{ ...user, site, is_super: false, role: application === 'gestao' ? 'admin' : 'customer', orders_count: 0, ltv: 0, created_at: '2026-11-25T12:00:00Z', last_order_at: null }], meta } : { data: [], meta }
       return route.fulfill({ json: body, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': '*' } })
      }
-     if (url.hostname === '127.0.0.1' && Number(url.port) === port) return route.continue()
+     if (url.origin === origin) return route.continue()
      return route.fulfill({ status: 200, body: '', contentType: url.pathname.endsWith('.css') ? 'text/css' : 'text/plain' })
     })
     await page.addInitScript(({ user, theme, application }) => { localStorage.setItem('api_token', 'example-test-token'); localStorage.setItem('admin_user', JSON.stringify(user)); localStorage.setItem('admin_site', 'example'); localStorage.setItem(application === 'gestao' ? 'elinea-gestao-theme' : 'elinea-theme', theme) }, { user, theme, application })
     await page.clock.setFixedTime(new Date('2026-11-25T12:00:00Z'))
-    await page.goto(`http://127.0.0.1:${port}${routePath}`)
+    await page.goto(origin + routePath)
     await page.getByRole('heading', { name: heading, exact: true }).waitFor({timeout:10000}).catch(async error => { await page.screenshot({path: join(artifacts,'failure.png'),fullPage:true}); console.log(JSON.stringify({label,errors,body:(await page.locator('body').innerText()).slice(0,1800)})); throw error })
     await page.getByRole('cell', { name: 'Operador de exemplo', exact: false }).first().waitFor()
     await page.waitForTimeout(400)
@@ -89,11 +96,15 @@ try {
     }
     await context.close()
    }
-  } finally { server.kill('SIGTERM') }
+  } finally { server?.kill('SIGTERM') }
  }
 } finally { await browser.close(); await writeFile(join(artifacts,'results.json'), JSON.stringify(results, null, 2)) }
 // PNG bytes can differ at antialiased gradient edges. Keep a strict pixel bound
 // and channel delta bound, so color changes and layout shifts still fail.
+if (!staticOrigin) await compareScreenshots()
+console.log(JSON.stringify(results, null, 2))
+
+async function compareScreenshots() {
 const comparisonBrowser = await chromium.launch({ headless: true, args: ['--no-sandbox'] })
 try {
  const page = await comparisonBrowser.newPage()
@@ -133,4 +144,4 @@ try {
  }
 } finally { await comparisonBrowser.close() }
 await writeFile(join(artifacts,'results.json'), JSON.stringify(results, null, 2))
-console.log(JSON.stringify(results, null, 2))
+}

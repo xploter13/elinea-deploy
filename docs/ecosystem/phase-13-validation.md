@@ -1,0 +1,89 @@
+# Fase 13 — Validação local do ecossistema
+
+A matriz usou cópias temporárias dos repositórios, dependências dos
+lockfiles, dados fictícios e serviços isolados. A execução usou PHP 8.4,
+Node 24, Yarn Classic para UI e SDK, npm para as aplicações Nuxt e
+Chromium via Playwright 1.64.1.
+
+## Builds e testes
+
+| Projeto | Resultado local |
+| --- | --- |
+| API unificada | 403 testes. Cobertura de login único, permissões, empresas, workspaces, Support e separação entre Billing e Cashier. |
+| APIs independentes de AI, Core e Billing | 54, 8 e 5 testes, respectivamente. Billing validado a partir da cópia local disponível. |
+| SDK e UI | 73 e 32 testes, builds, typechecks e lint aprovados. O UI registrou 20 avisos de lint. |
+| Admin e Gestão | 20 e 40 testes, geração estática e typechecks aprovados. O typecheck usa o `vue-tsc` do UI, conforme o procedimento registrado na Fase 5. |
+| Storefront | Builds Nitro e Docker com Node 22, typecheck e 51 testes aprovados. A suíte SSR cobre temas, catálogo por hostname, isolamento de contatos e checkout. |
+| Site | 6 testes, geração estática e typecheck aprovados. |
+| Hub e AI SPA | 3 testes por projeto, geração estática e typechecks aprovados. |
+| Deploy | 9 testes de infraestrutura, dry runs e ensaio Compose com 30 verificações HTTP. |
+
+O build SSR do Storefront revelou que o entry point do SDK carregava
+tipos de navegador em código compilado sem a biblioteca DOM. O módulo de
+login único passou a tipar apenas a interface de mensagens que usa. O
+build SSR e a comunicação entre o Hub e a SPA da AI passaram após o ajuste.
+
+A validação estrita do Composer aprovou os manifests das três APIs
+independentes. Na API unificada, o manifesto é válido e o modo estrito
+retornou aviso pela versão exata do SDK do Mercado Pago.
+
+## Navegador e compatibilidade
+
+- Admin e Gestão foram exercitados com seus builds estáticos no Nginx,
+  em desktop claro e escuro e em celular. Os testes conferiram ausência
+  de overflow e erros JavaScript, abertura do menu mobile e Escape.
+  O Admin também passou pela confirmação nativa com foco contido e
+  cancelamento. As capturas registram a aparência atual das telas.
+- A comparação estrutural da Gestão com o commit histórico
+  `e05c7c7` divergiu no shell. As rotas acrescentadas à navegação são
+  `/ecossistema` e `/sistema/super-administradores`. As rotas presentes
+  na referência continuam no resultado atual. O teste de paridade
+  integral permanece com essa diferença registrada.
+- O Site passou por 24 redirecionamentos HTTP 301 com preservação da
+  query e 18 URLs canônicas, além de sitemap e robots. No Chromium,
+  a home passou por cinco larguras e os checkouts de loja e AI foram
+  exercitados com respostas simuladas.
+- O Chromium conferiu login direto da AI, recarga de campanhas e abertura
+  da AI pelo Hub. A AI abriu um chamado, a Gestão respondeu e resolveu,
+  e o Hub exibiu a resposta com filtro por empresa e produto. As APIs
+  foram simuladas no navegador. A suíte PHP verificou o fluxo persistido,
+  incluindo permissões e isolamento entre empresas.
+- O ensaio Compose repetiu a importação da AI para MySQL, a reutilização
+  do banco do Billing, a compatibilidade dos endereços, CORS, o webhook
+  assinado e o callback autenticado com Paperclip simulado.
+- A busca por padrões de chaves Stripe, AWS e chaves privadas nos
+  diretórios públicos gerados terminou sem correspondências.
+
+## Auditoria de dependências
+
+| Projeto | Fonte | Críticos | Altos |
+| --- | --- | ---: | ---: |
+| API unificada | Composer | 1 | 4 |
+| APIs independentes de AI, Core e Billing | Composer | 0 | 0 |
+| Admin e Gestão | npm, por projeto | 7 | 14 |
+| Storefront | npm | 4 | 13 |
+| Site | npm | 4 | 11 |
+| Hub e AI SPA | npm, por projeto | 0 | 1 |
+| SDK | Yarn | 3 | 16 |
+| UI | Yarn | 3 | 20 |
+
+As contagens refletem a classificação emitida por cada ferramenta para
+o respectivo lockfile. Elas incluem ferramentas de build e dependências
+transitivas. O alerta crítico do `laravel/framework` se refere a uma
+dependência de execução da API. No Storefront, a revisão precisa conferir
+também as dependências empacotadas no servidor Nitro. Para Hub e AI SPA,
+o alerta alto identificado é do `tar` usado durante o build.
+
+Uma simulação do Composer encontrou um plano compatível com as
+restrições do projeto, incluindo `laravel/framework` de 12.62.0
+para 12.75.0. A simulação não altera o lockfile. A atualização e sua
+nova auditoria precisam ser validadas em uma rodada própria.
+
+## Aceite em homologação
+
+A matriz funcional local passou nos cenários registrados. O aceite de
+segurança ainda exige tratar os avisos aplicáveis às dependências de
+execução e aos pipelines que geram as imagens. Após a revisão e a
+revalidação, a homologação deve conferir os domínios e certificados
+reais, GHCR, CORS, as integrações do ambiente e o ensaio de restauração
+dos backups autorizados. A publicação em homologação permanece pendente.

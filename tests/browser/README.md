@@ -45,6 +45,11 @@ nos dois painéis; o foco modal nativo continua coberto somente no Admin.
 Imagem e pacote Playwright são fixados na mesma versão, conforme a
 [documentação oficial de Docker](https://playwright.dev/docs/docker).
 
+Para verificar a versão estática já servida pelo Nginx local, defina
+`ELINEA_PANEL_URL` com a origem do painel e execute `admin-regression.mjs`.
+O teste abre os mesmos cenários, verifica as interações e grava as capturas
+atuais. A comparação de pixels exige um build de referência preservado.
+
 
 ## Paridade estrutural da Gestão
 

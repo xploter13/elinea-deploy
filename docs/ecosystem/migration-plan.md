@@ -52,7 +52,7 @@ Renomeações locais são reversíveis e preservam `.git`. Arquivos do Site prev
 | Support | Revalidar em homologação a consulta do Hub por empresa e produto, a abertura e o acompanhamento na AI, o atendimento pela Gestão e o suporte operacional do E-commerce por loja. |
 | Fase 11 | Home e contexto `/e-commerce` validados localmente. Revalidar metadados, sitemap, 301 e retorno do checkout na hospedagem de homologação. |
 | Fase 12 | Builds independentes, execução Compose e acesso validados localmente. Publicar os painéis e conferir DNS, TLS, CORS e acesso aos produtos em homologação. Veja o [procedimento da Fase 12](phase-12-infra.md). |
-| Fase 13 | Executar a matriz final de contratos, permissões, isolamento, builds, regressão visual e SEO, com evidências por ambiente. |
+| Fase 13 | Matriz local executada. Tratar os avisos relevantes de dependências e repetir as verificações que exigem o ambiente de homologação. [Resultados](phase-13-validation.md). |
 
 O provisionamento do workspace da AI após a assinatura paga permanece
 no roteiro comercial da AI. O Billing confirma o pagamento e o Core
