@@ -93,9 +93,32 @@ revisar a cadeia do Nuxt DevTools. Um segundo lockfile, com Nuxt
 passou pelo typecheck, pelo build da imagem com Node 22 e pelos 85
 testes que o executor do Node 22 contabilizou, incluindo SSR.
 Restaram um alerta alto no `tar` e nove moderados nessa auditoria.
-Como a resolução alterou a árvore do Nuxt, esse candidato permanece
-separado da correção do backend, com validação do lockfile Yarn e
-regressão visual ainda pendentes.
+
+## Correção dos alertas críticos do Storefront
+
+O Storefront passou a exigir Nuxt 4.7.1 como versão mínima. Os lockfiles
+npm e Yarn resolvem Nuxt 4.7.1, Nitro 2.14.0, Vue 3.5.47 e DaisyUI 5.7.22.
+As auditorias dos dois lockfiles retornaram zero alertas críticos. O npm
+listou um alerta alto no `tar` e nove moderados. O Yarn listou 37 avisos
+altos, 20 moderados e 11 baixos em sua contagem por aviso.
+
+Passaram a instalação imutável com Yarn 4.17.0, o typecheck, os builds
+Nitro e SSR e 72 testes. A imagem de publicação passou pelo Dockerfile
+com `npm ci` e Node 22. O Yarn ainda emitiu avisos de dependências pares
+de Vite e Rolldown. O Nuxt sinalizou a referência a `/privacidade` no
+componente de consentimento.
+
+A primeira comparação detectou que a ordem do CSS alterava a tipografia
+da home, dos cabeçalhos e dos cards. O ajuste de especificidade preservou
+os valores da referência. O DaisyUI do Yarn foi alinhado à versão da
+imagem npm para preservar também o visual da navegação do catálogo.
+
+No Chromium, as 28 comparações pixel a pixel dos dois builds com
+a imagem de referência da revisão `827ce83` passaram com zero
+pixels diferentes. A matriz usou duas lojas fictícias, viewport de
+1440 × 1000 e 390 × 844 e sete cenários de home, listagem, produto,
+carrinho e checkout, incluindo o modo catálogo. Os redirecionamentos
+do carrinho e do checkout do catálogo para a listagem também passaram.
 
 ## Aceite em homologação
 

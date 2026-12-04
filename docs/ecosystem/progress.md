@@ -676,3 +676,9 @@ Na primeira rodada de correções, a API unificada recebeu nove
 atualizações no lockfile. O Composer passou sem avisos e os 403 testes
 da API passaram com o Laravel 12.75.0. A revisão das dependências dos
 frontends continua em andamento.
+
+O Storefront eliminou os alertas críticos dos lockfiles npm e Yarn.
+Passaram a instalação imutável, o build Docker, 72 testes e 28
+comparações visuais com zero pixels diferentes. Os avisos de
+dependências de outras severidades seguem registrados na
+[matriz da Fase 13](phase-13-validation.md).
