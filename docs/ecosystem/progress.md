@@ -690,3 +690,31 @@ de linha de referência. As 12 comparações no Chromium passaram, com
 dez capturas idênticas e duas dentro da tolerância. A
 [matriz da Fase 13](phase-13-validation.md#correção-dos-alertas-críticos-do-admin-e-da-gestão)
 registra o escopo visual e os alertas restantes.
+
+O Site zerou os alertas críticos dos lockfiles npm e Yarn. Passaram
+as instalações limpas, os builds em Node 22, a verificação de tipos
+e os 24 testes. O Nginx local confirmou 24 redirecionamentos e
+18 endereços canônicos. Os checkouts passaram no Chromium com APIs
+simuladas. A comparação visual identificou uma oscilação no título
+do E-commerce. O ajuste foi validado nos dois builds, que renderizaram
+as mesmas 12 capturas. [Validação do Site na Fase 13](phase-13-validation.md#correção-dos-alertas-críticos-do-site).
+
+Os previews locais ainda usam as APIs independentes. O preview de
+contratação do Site aponta para Core e Billing e o preview da AI com
+Paperclip usa o backend antigo da AI. A retirada das pastas depende
+da transição desses consumidores. [Roteiro da transição](unified-api-deploy.md).
+
+### Transição local para o backend único
+
+Os endereços locais antigos do Core e da AI passaram a encaminhar
+para o `elinea-api`. Foram validados o acesso autenticado nesses
+endereços, a consulta aos dados importados da AI e o callback privado
+do Paperclip. Os clones antigos de Core e AI foram arquivados.
+
+O Billing passou para o `elinea-api` após recuperar do Stripe a
+assinatura ativa da Empresa Teste Login Único. Os dois pedidos
+expirados ficaram no inventário. Um checkout real no sandbox foi aberto,
+reutilizado e expirado sem pagamento. O webhook unificado deduplicou
+o evento reapresentado localmente. A API independente foi desligada
+e arquivada, com a porta 8194 mantida pelo proxy.
+[Roteiro da transição](unified-api-deploy.md#recuperação-do-histórico-do-billing).

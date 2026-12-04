@@ -12,6 +12,7 @@ fi
 
 if enabled "${BILLING_MODULE_ENABLED:-false}"; then
     case "${BILLING_DB_CONNECTION:-}" in
+        mysql) ;;
         pgsql)
             if [ -z "${BILLING_DB_HOST:-}" ] || [ -z "${BILLING_DB_DATABASE:-}" ] || [ -z "${BILLING_DB_USERNAME:-}" ]; then
                 echo 'Configure o host, o banco dedicado e o usuário do PostgreSQL do Billing.' >&2
@@ -28,7 +29,7 @@ if enabled "${BILLING_MODULE_ENABLED:-false}"; then
             fi
             ;;
         *)
-            echo 'Configure o banco dedicado do Billing com pgsql ou sqlite.' >&2
+            echo 'Configure a conexão do Billing com mysql, pgsql ou sqlite.' >&2
             exit 1
             ;;
     esac

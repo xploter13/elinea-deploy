@@ -163,6 +163,45 @@ Passaram desktop claro e escuro a 1440 × 1000 e celular claro a
 390 × 844. O navegador verificou erros de execução, overflow, menu
 móvel e, no Admin, foco e cancelamento do diálogo de exclusão.
 
+## Correção dos alertas críticos do Site
+
+O Site passou a exigir Nuxt 4.7.1, Vue 3.5.47 e Vue Router 5.6.1.
+Os dois lockfiles resolvem `tar` 7.5.24 e `node-forge` 1.4.4 e
+preservam as versões de Lucide, Tailwind, DaisyUI e GSAP da referência.
+
+| Auditoria | Críticos antes | Críticos depois | Altos depois | Moderados depois | Baixos depois |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| npm | 4 | 0 | 2 | 10 | 0 |
+| Yarn Classic | 7 | 0 | 30 | 9 | 3 |
+
+O npm manteve avisos altos em `dompurify` e `tar`. O Yarn Classic
+conta ocorrências por caminho de dependência. A revisão dos avisos
+aplicáveis segue aberta.
+
+Passaram `npm ci` no Dockerfile de publicação e
+`yarn install --frozen-lockfile` em uma cópia temporária do mesmo
+Dockerfile. Os dois builds em Node 22 passaram na geração estática,
+no build de produção, na verificação de tipos e nos 24 testes.
+O build emitiu aviso de configuração de sourcemaps. O Yarn Classic
+registrou avisos de dependências pares do Nuxt.
+
+Os dois builds servidos por Nginx passaram nos 24 redirecionamentos
+301 com query, nos 18 endereços canônicos, no sitemap e no robots.
+O Chromium conferiu o menu móvel, o link do Hub, o formulário da
+loja com aceite dos termos, a consulta da confirmação e o login e
+checkout da AI com respostas simuladas.
+
+No Chromium, os builds npm e Yarn produziram 12 capturas idênticas
+entre si. Cada build foi comparado com a revisão `4f1fcdd` em
+1440 × 1000 e 390 × 844 nas páginas inicial, E-commerce, preços,
+contratação da loja, AI e confirmação da compra. Vinte das 24
+comparações com a referência ficaram idênticas. As outras quatro
+diferenças ficaram na primeira seção do E-commerce. O observador
+de tamanho respondia às variações de altura causadas pelo próprio
+ajuste do título. Com a correção, ele mede o título quando a largura
+muda. A verificação confirmou o texto sem cortes e o layout sem
+overflow nas larguras de 360, 390, 768, 1024, 1280 e 1440 pixels.
+
 ## Aceite em homologação
 
 A matriz funcional local passou nos cenários registrados. O aceite de

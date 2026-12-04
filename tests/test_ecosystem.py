@@ -110,6 +110,7 @@ class EcosystemContracts(unittest.TestCase):
             cases = [
                 ({}, 0, ['migrate']),
                 (active_env, 0, ['migrate', 'core:migrate', 'ai:migrate', 'billing:migrate']),
+                ({**active_env, 'BILLING_DB_CONNECTION': 'mysql', 'BILLING_DB_HOST': '', 'BILLING_DB_DATABASE': '', 'BILLING_DB_USERNAME': ''}, 0, ['migrate', 'core:migrate', 'ai:migrate', 'billing:migrate']),
                 ({**active_env, 'FAILING_MIGRATION': 'ai:migrate'}, 1, ['migrate', 'core:migrate', 'ai:migrate']),
                 ({**active_env, 'AI_ENCRYPTION_KEY': ''}, 1, []),
                 ({**active_env, 'BILLING_DB_HOST': ''}, 1, []),
