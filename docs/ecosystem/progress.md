@@ -671,3 +671,8 @@ os checks de SEO e os fluxos de autenticação e Support no Chromium
 com dados fictícios. O SDK recebeu um ajuste de tipagem que restabeleceu
 o build SSR do Storefront. A auditoria de dependências registrou avisos
 críticos e altos a tratar antes do aceite. [Matriz da Fase 13](phase-13-validation.md).
+
+Na primeira rodada de correções, a API unificada recebeu nove
+atualizações no lockfile. O Composer passou sem avisos e os 403 testes
+da API passaram com o Laravel 12.75.0. A revisão das dependências dos
+frontends continua em andamento.

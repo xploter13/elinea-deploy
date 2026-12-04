@@ -54,7 +54,7 @@ retornou aviso pela versão exata do SDK do Mercado Pago.
 - A busca por padrões de chaves Stripe, AWS e chaves privadas nos
   diretórios públicos gerados terminou sem correspondências.
 
-## Auditoria de dependências
+## Auditoria inicial de dependências
 
 | Projeto | Fonte | Críticos | Altos |
 | --- | --- | ---: | ---: |
@@ -74,10 +74,28 @@ dependência de execução da API. No Storefront, a revisão precisa conferir
 também as dependências empacotadas no servidor Nitro. Para Hub e AI SPA,
 o alerta alto identificado é do `tar` usado durante o build.
 
-Uma simulação do Composer encontrou um plano compatível com as
-restrições do projeto, incluindo `laravel/framework` de 12.62.0
-para 12.75.0. A simulação não altera o lockfile. A atualização e sua
-nova auditoria precisam ser validadas em uma rodada própria.
+## Primeira rodada de correções
+
+A API unificada atualizou nove pacotes no `composer.lock`, incluindo
+Laravel de 12.62.0 para 12.75.0, cinco componentes Symfony de execução,
+Symfony YAML, CommonMark e Flysystem. As restrições de
+`composer.json` foram preservadas. O Composer retornou zero avisos
+com e sem as dependências de desenvolvimento. Passaram os 403 testes
+da API, com 3.540 verificações, e o check de requisitos da plataforma.
+As imagens atualizadas passaram pelo ensaio Compose com 30 checks HTTP,
+incluindo o webhook de teste e o callback privado do Paperclip simulado.
+
+No Storefront, a atualização direcionada de `cross-spawn` e
+`shell-quote` baixou de quatro para dois os alertas críticos do npm.
+As versões seguras de `simple-git` e `@simple-git/argv-parser` exigem
+revisar a cadeia do Nuxt DevTools. Um segundo lockfile, com Nuxt
+4.7.1, zerou os alertas críticos do npm em cópia de teste. Essa cópia
+passou pelo typecheck, pelo build da imagem com Node 22 e pelos 85
+testes que o executor do Node 22 contabilizou, incluindo SSR.
+Restaram um alerta alto no `tar` e nove moderados nessa auditoria.
+Como a resolução alterou a árvore do Nuxt, esse candidato permanece
+separado da correção do backend, com validação do lockfile Yarn e
+regressão visual ainda pendentes.
 
 ## Aceite em homologação
 
