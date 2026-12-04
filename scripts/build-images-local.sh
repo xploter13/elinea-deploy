@@ -25,6 +25,9 @@ case "$environment" in
 esac
 
 repositories=(elinea-api elinea-ecommerce-admin elinea-gestao elinea-ecommerce-storefront elinea-sdk elinea-ui elinea-site)
+if [[ "$environment" == homologation ]]; then
+  repositories+=(elinea-hub-spa)
+fi
 for repository in "${repositories[@]}"; do
   repository_path="$source_root/$repository"
   if [[ ! -d "$repository_path/.git" ]]; then
@@ -65,11 +68,19 @@ build_image elinea-site \
 for app in elinea-ecommerce-admin elinea-gestao; do
   image_name=$app
   [[ "$app" != elinea-ecommerce-admin ]] || image_name=elinea-admin
+  panel_args=()
+  if [[ "$environment" == homologation && "$app" == elinea-ecommerce-admin ]]; then
+    panel_args=(
+      --build-arg NUXT_PUBLIC_CORE_API_BASE="${NUXT_PUBLIC_CORE_API_BASE:-$api_url/core}"
+      --build-arg NUXT_PUBLIC_CORE_SIGN_ON_HUB_ORIGIN="${NUXT_PUBLIC_HUB_URL:-}"
+    )
+  fi
   build_image "$image_name" \
     --file "$deploy_root/docker/static.Dockerfile" \
     --build-arg APP_DIR="$app" \
     --build-arg NUXT_PUBLIC_API_BASE="$api_url" \
     --build-arg NUXT_PUBLIC_SITE=default \
+    "${panel_args[@]}" \
     "$source_root"
 done
 
@@ -77,5 +88,17 @@ build_image elinea-storefront \
   --file "$deploy_root/docker/nuxt.Dockerfile" \
   --build-arg APP_DIR=elinea-ecommerce-storefront \
   "$source_root"
+
+if [[ "$environment" == homologation ]]; then
+  build_image elinea-hub-spa \
+    --file "$deploy_root/docker/static.Dockerfile" \
+    --build-arg APP_DIR=elinea-hub-spa \
+    --build-arg NUXT_PUBLIC_CORE_API_BASE="${NUXT_PUBLIC_CORE_API_BASE:-$api_url/core}" \
+    --build-arg NUXT_PUBLIC_CORE_SIGN_ON_ENABLED="${NUXT_PUBLIC_CORE_SIGN_ON_ENABLED:-false}" \
+    --build-arg NUXT_PUBLIC_ECOMMERCE_ADMIN_URL="${NUXT_PUBLIC_ECOMMERCE_ADMIN_URL:-https://admin.homolog.elinea.com.br}" \
+    --build-arg NUXT_PUBLIC_ECOMMERCE_CHECKOUT_URL="${NUXT_PUBLIC_ECOMMERCE_CHECKOUT_URL:-$site_url/e-commerce/contratar-loja}" \
+    --build-arg NUXT_PUBLIC_AI_URL="${NUXT_PUBLIC_AI_URL:-}" \
+    "$source_root"
+fi
 
 echo "Imagens locais criadas com as tags $environment e $environment-$version."

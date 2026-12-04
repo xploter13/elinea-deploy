@@ -22,12 +22,12 @@ Uso:
   ./scripts/deploy.sh --production [opções]
 
 Flags:
-  --homologation                 Deploy de develop em homologação.
+  --homologation                 Deploy de develop em homologação, com o Hub.
   --production                   Deploy de master em produção.
   -e, --env AMBIENTE              production ou homologation.
   -v, --version VERSAO            Tag da versão (padrão: data/hora UTC).
   -y, --yes                       Confirma produção sem prompt.
-  --source-root DIRETORIO         Local dos sete repositórios.
+  --source-root DIRETORIO         Local dos repositórios usados no build.
   --skip-update                   Usa fontes locais sem fetch.
   --legacy-ai                     Inclui o proxy do endereço antigo da AI.
   --legacy-billing                Inclui o proxy do endereço antigo do Billing.
@@ -100,7 +100,9 @@ case "$environment" in
     branch=develop
     env_file="$deploy_root/.env.homologation"
     project=elinea-homologation
+    hub_project=elinea-hub-homologation
     override_file="$deploy_root/compose.homologation.yml"
+    repositories+=(elinea-hub-spa)
     ;;
   production)
     branch=master
@@ -125,11 +127,10 @@ if [[ "$dry_run" == 1 ]]; then
   printf 'Ação: %s\nAmbiente: %s\nBranch: %s\nProjeto Compose: %s\nTag: %s-%s\nFontes: %s\nAtualizar fontes: %s\n' \
     "$action" "$environment" "$branch" "$project" "$environment" "$version" "$source_root" "$update_sources"
   printf 'Proxy legado da AI: %s\nProxy legado do Billing: %s\nPonte Paperclip: %s\n' "$legacy_ai" "$legacy_billing" "$paperclip"
+  if [[ "$environment" == homologation ]]; then
+    printf 'Projeto Compose do Hub: %s\n' "$hub_project"
+  fi
   exit 0
-fi
-
-if [[ "$action" == stop ]]; then
-  exec "${compose[@]}" down
 fi
 
 for command in docker git awk; do
@@ -139,7 +140,6 @@ done
 [[ -f "$env_file" ]] || fail "arquivo não encontrado: $env_file"
 
 export IMAGE_TAG="$environment-$version"
-"${compose[@]}" config --quiet
 compose_settings=$("${compose[@]}" config --environment)
 setting() {
   awk -v prefix="$1=" 'index($0, prefix) == 1 { print substr($0, length(prefix) + 1); exit }' <<< "$compose_settings"
@@ -149,13 +149,63 @@ enabled() {
   value=$(setting "$1")
   [[ "$value" == true || "$value" == 1 ]]
 }
+
+domain=$(setting DOMAIN)
+namespace=$(setting REGISTRY_NAMESPACE)
+hub_url=$(setting NUXT_PUBLIC_HUB_URL)
+core_api_base=$(setting NUXT_PUBLIC_CORE_API_BASE)
+billing_api_base=$(setting NUXT_PUBLIC_BILLING_API_BASE)
+hub_build_settings=()
+if [[ "$environment" == homologation ]]; then
+  [[ -n "$domain" && -n "$namespace" ]] || fail "defina DOMAIN e REGISTRY_NAMESPACE em $env_file"
+  hub_host=$(setting HUB_HOST)
+  hub_host=${hub_host:-hub.$domain}
+  hub_url="https://$hub_host"
+  hub_compose=(env "SPA_PROJECT=$hub_project" "SPA_HOST=$hub_host"
+    "SPA_IMAGE=$namespace/elinea-hub-spa:$IMAGE_TAG"
+    docker compose --env-file "$env_file" -p "$hub_project" -f "$deploy_root/compose.spa.yml")
+  if [[ "$action" == stop ]]; then
+    "${hub_compose[@]}" down
+    exec "${compose[@]}" down
+  fi
+  "${hub_compose[@]}" config --quiet
+
+  core_api_base="https://api.$domain/api/v1/core"
+  cors_origins=$(setting CORS_ALLOWED_ORIGINS)
+  if [[ ",$cors_origins," != *",$hub_url,"* ]]; then
+    cors_origins="${cors_origins:+$cors_origins,}$hub_url"
+  fi
+  export CORE_MODULE_ENABLED=true CORE_HUB_URL="$hub_url" CORS_ALLOWED_ORIGINS="$cors_origins"
+
+  admin_url="https://admin.$domain"
+  sign_on=false
+  if enabled CORE_SINGLE_SIGN_ON_ENABLED; then
+    sign_on=true
+    admin_origin=$(setting CORE_SINGLE_SIGN_ON_ECOMMERCE_ORIGIN)
+    export CORE_SINGLE_SIGN_ON_ECOMMERCE_ORIGIN="${admin_origin:-$admin_url}"
+  fi
+  ai_url=
+  if enabled AI_MODULE_ENABLED; then
+    ai_url=$(setting NUXT_PUBLIC_AI_URL)
+  else
+    billing_api_base=
+  fi
+  hub_build_settings=(
+    "NUXT_PUBLIC_ECOMMERCE_ADMIN_URL=$admin_url"
+    "NUXT_PUBLIC_ECOMMERCE_CHECKOUT_URL=https://$domain/e-commerce/contratar-loja"
+    "NUXT_PUBLIC_CORE_SIGN_ON_ENABLED=$sign_on"
+    "NUXT_PUBLIC_AI_URL=$ai_url"
+  )
+fi
+"${compose[@]}" config --quiet
+
 if [[ "$legacy_ai" == 1 || "$paperclip" == 1 ]]; then
   enabled AI_MODULE_ENABLED || fail "o proxy legado da AI e a ponte Paperclip exigem AI_MODULE_ENABLED=true"
 fi
 if [[ "$legacy_billing" == 1 ]]; then
   enabled BILLING_MODULE_ENABLED || fail "o proxy legado do Billing exige BILLING_MODULE_ENABLED=true"
 fi
-api_host="api.$(setting DOMAIN)"
+api_host="api.$domain"
 ai_host=$(setting AI_LEGACY_HOST)
 billing_host=$(setting BILLING_LEGACY_HOST)
 if [[ "$legacy_ai" == 1 && "$ai_host" == "$api_host" ]] ||
@@ -178,6 +228,10 @@ if [[ "${SKIP_SOURCE_UPDATE:-0}" != 1 ]]; then
   umask 022
   for repository in "${repositories[@]}"; do
     repository_path="$source_root/$repository"
+    if [[ "$repository" == elinea-hub-spa && ! -e "$repository_path" ]]; then
+      git clone --branch "$branch" --single-branch git@github.com:xploter13/elinea-hub-spa.git "$repository_path"
+      continue
+    fi
     [[ -d "$repository_path/.git" ]] || fail "repositório ausente: $repository_path"
     [[ -z "$(git -C "$repository_path" status --porcelain)" ]] || fail "$repository possui alterações locais"
     # Fetch the selected branch even when the clone tracks only an old default.
@@ -196,11 +250,12 @@ else
 fi
 
 echo "Construindo imagens $environment-$version..."
-REGISTRY_NAMESPACE="$(setting REGISTRY_NAMESPACE)" \
-  NUXT_PUBLIC_SITE_URL="$(setting NUXT_PUBLIC_SITE_URL)" \
-  NUXT_PUBLIC_HUB_URL="$(setting NUXT_PUBLIC_HUB_URL)" \
-  NUXT_PUBLIC_CORE_API_BASE="$(setting NUXT_PUBLIC_CORE_API_BASE)" \
-  NUXT_PUBLIC_BILLING_API_BASE="$(setting NUXT_PUBLIC_BILLING_API_BASE)" \
+env "REGISTRY_NAMESPACE=$namespace" \
+  "NUXT_PUBLIC_SITE_URL=$(setting NUXT_PUBLIC_SITE_URL)" \
+  "NUXT_PUBLIC_HUB_URL=$hub_url" \
+  "NUXT_PUBLIC_CORE_API_BASE=$core_api_base" \
+  "NUXT_PUBLIC_BILLING_API_BASE=$billing_api_base" \
+  "${hub_build_settings[@]}" \
   "$deploy_root/scripts/build-images-local.sh" "$environment" "$source_root" "$version"
 
 docker network inspect elinea-proxy >/dev/null 2>&1 || docker network create elinea-proxy >/dev/null
@@ -256,6 +311,10 @@ fi
 "${compose[@]}" exec -T gestao wget -qO /dev/null http://127.0.0.1/
 "${compose[@]}" exec -T storefront wget -qO /dev/null http://127.0.0.1:3000/
 "${compose[@]}" ps
+if [[ "$environment" == homologation ]]; then
+  "${compose[@]}" exec -T api-web wget -qO /dev/null http://127.0.0.1/api/v1/core/health
+  "${hub_compose[@]}" up -d --wait --pull never spa
+fi
 
 temporary_env=$(mktemp "$deploy_root/.env.deploy.XXXXXX")
 trap 'rm -f "$temporary_env"' EXIT
@@ -268,3 +327,6 @@ awk -v value="$IMAGE_TAG" '
 mv "$temporary_env" "$env_file"
 
 echo "Deploy concluído: $environment-$version"
+if [[ "$environment" == homologation ]]; then
+  echo "Hub: $hub_url"
+fi

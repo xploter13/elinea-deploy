@@ -2,8 +2,10 @@
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import tempfile
+import textwrap
 import unittest
 
 
@@ -76,6 +78,85 @@ class EcosystemContracts(unittest.TestCase):
         for environment, branch in [('production', 'master'), ('homologation', 'develop')]:
             result = subprocess.run(['bash', str(DEPLOY / 'scripts/deploy.sh'), '--' + environment, '--dry-run'], check=True, capture_output=True, text=True)
             self.assertIn('Branch: ' + branch, result.stdout)
+            self.assertEqual('elinea-hub-homologation' in result.stdout, environment == 'homologation')
+
+    def test_homologation_builds_and_publishes_hub_with_ai_disabled(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            workspace = Path(temporary)
+            deploy = workspace / 'elinea-deploy'
+            shutil.copytree(DEPLOY / 'scripts', deploy / 'scripts')
+            shutil.copy(DEPLOY / 'root.dockerignore', deploy)
+            env_file = deploy / '.env.homologation'
+            env_file.write_text(
+                'DOMAIN=homolog.example.test\nREGISTRY_NAMESPACE=fixture\n'
+                'HUB_HOST=portal.homolog.example.test\n'
+                'CORE_MODULE_ENABLED=false\nCORE_SINGLE_SIGN_ON_ENABLED=true\n'
+                'CORS_ALLOWED_ORIGINS=https://homolog.example.test\nAI_MODULE_ENABLED=false\n'
+                'NUXT_PUBLIC_AI_URL=https://ai.homolog.example.test\n'
+                'NUXT_PUBLIC_BILLING_API_BASE=https://api.homolog.example.test/api/v1/billing\n'
+            )
+            for repository in [
+                'elinea-api', 'elinea-ecommerce-admin', 'elinea-gestao',
+                'elinea-ecommerce-storefront', 'elinea-sdk', 'elinea-ui', 'elinea-site', 'elinea-hub-spa',
+            ]:
+                subprocess.run(['git', 'init', '-q', '-b', 'develop', str(workspace / repository)], check=True)
+
+            docker = workspace / 'docker'
+            docker.write_text(textwrap.dedent('''\
+                #!/usr/bin/env python3
+                import json
+                import os
+                from pathlib import Path
+                import sys
+
+                args = sys.argv[1:]
+                keys = ['SPA_IMAGE', 'SPA_HOST', 'CORE_MODULE_ENABLED', 'CORE_HUB_URL', 'CORS_ALLOWED_ORIGINS']
+                with Path(os.environ['DOCKER_CALLS']).open('a') as log:
+                    log.write(json.dumps([args, {key: os.environ.get(key) for key in keys}]) + '\\n')
+                if args[-2:] == ['config', '--environment']:
+                    print(Path(args[args.index('--env-file') + 1]).read_text())
+                elif 'horizon:list' in args:
+                    print('| supervisor-fixture | running |')
+            '''))
+            docker.chmod(0o755)
+            log = workspace / 'docker-calls.jsonl'
+            command = [
+                'bash', str(deploy / 'scripts/deploy.sh'), '--homologation',
+                '--source-root', str(workspace), '--skip-update',
+            ]
+            env = {'PATH': str(workspace) + os.pathsep + os.environ['PATH'], 'DOCKER_CALLS': str(log)}
+            subprocess.run(command + ['--version', 'test'], env=env, capture_output=True, text=True, check=True)
+            calls = [json.loads(line) for line in log.read_text().splitlines()]
+            hub_build, _ = next((args, values) for args, values in calls if 'APP_DIR=elinea-hub-spa' in args)
+            self.assertIn('fixture/elinea-hub-spa:homologation-test', hub_build)
+            self.assertIn('NUXT_PUBLIC_CORE_API_BASE=https://api.homolog.example.test/api/v1/core', hub_build)
+            self.assertIn('NUXT_PUBLIC_CORE_SIGN_ON_ENABLED=true', hub_build)
+            self.assertIn('NUXT_PUBLIC_AI_URL=', hub_build)
+            site_build, _ = next((args, values) for args, values in calls if 'APP_DIR=elinea-site' in args)
+            self.assertIn('NUXT_PUBLIC_HUB_URL=https://portal.homolog.example.test', site_build)
+            self.assertIn('NUXT_PUBLIC_BILLING_API_BASE=', site_build)
+            admin_build, _ = next((args, values) for args, values in calls if 'APP_DIR=elinea-ecommerce-admin' in args)
+            self.assertIn('NUXT_PUBLIC_CORE_SIGN_ON_HUB_ORIGIN=https://portal.homolog.example.test', admin_build)
+            migration = next(values for args, values in calls if args[-4:] == ['-T', 'api', 'sh', '-se'])
+            self.assertEqual(migration['CORE_MODULE_ENABLED'], 'true')
+            self.assertEqual(migration['CORE_HUB_URL'], 'https://portal.homolog.example.test')
+            self.assertEqual(migration['CORS_ALLOWED_ORIGINS'], 'https://homolog.example.test,https://portal.homolog.example.test')
+            self.assertTrue(any(args[-1].endswith('/api/v1/core/health') for args, _ in calls))
+            up, values = calls[-1]
+            self.assertEqual(up[-6:], ['up', '-d', '--wait', '--pull', 'never', 'spa'])
+            self.assertEqual(values['SPA_IMAGE'], 'fixture/elinea-hub-spa:homologation-test')
+            self.assertEqual(values['SPA_HOST'], 'portal.homolog.example.test')
+            self.assertNotIn('elinea-ai-spa', log.read_text())
+            self.assertNotIn('/api/v1/ai/', log.read_text())
+            self.assertIn('IMAGE_TAG=homologation-test', env_file.read_text())
+
+            log.unlink()
+            subprocess.run(command + ['--stop'], env=env, capture_output=True, text=True, check=True)
+            calls = [json.loads(line) for line in log.read_text().splitlines()]
+            self.assertEqual(
+                [args[args.index('-p') + 1] for args, _ in calls if args[-1] == 'down'],
+                ['elinea-hub-homologation', 'elinea-homologation'],
+            )
 
     def test_existing_image_names_remain_compatible_with_compose(self):
         workflow = (DEPLOY / '.github/workflows/publish-images.yml').read_text()

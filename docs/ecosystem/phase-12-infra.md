@@ -1,10 +1,30 @@
 # Fase 12 — Publicação independente do Hub e da AI SPA
 
-O GitHub Actions gera uma imagem estática por painel e ambiente. O Nginx
+O build gera uma imagem estática por painel e ambiente. O Nginx
 serve o HTML do Nuxt, os assets e as rotas abertas diretamente no navegador.
 Cada painel usa seu próprio projeto Compose na rede `elinea-proxy`. O
 Traefik identifica o painel pelo host e aplica as regras existentes de TLS,
 segurança e compressão.
+
+## Publicar o Hub direto na VPS em homologação
+
+Execute `./scripts/deploy.sh --homologation` no `elinea-deploy`.
+O script constrói a imagem do Hub de `develop` junto das demais imagens,
+habilita e migra o Core e sobe o Hub no projeto `elinea-hub-homologation`
+depois de validar `/api/v1/core/health`. O Compose aguarda a saúde do
+Nginx antes de registrar a tag da versão. O endereço é
+`https://hub.homolog.elinea.com.br` com o domínio padrão. O valor
+`HUB_HOST` em `.env.homologation` permite usar um host existente.
+O script usa a mesma origem no CORS, no Site e na configuração do Core.
+Confira o DNS e o certificado TLS no host público durante o aceite.
+
+Com `AI_MODULE_ENABLED=false`, o build omite o destino da AI no Hub
+e a base do checkout da AI no Site. Mantenha `BILLING_MODULE_ENABLED=false`
+enquanto a contratação da AI estiver desativada. O comando
+`./scripts/deploy.sh --homologation --stop` desliga os dois projetos
+Compose da homologação e preserva os volumes. Consulte o
+[README do Deploy](../../README.md#homologação-sob-demanda) para os
+pré-requisitos do checkout e configuração.
 
 ## Preparar a imagem
 
@@ -133,8 +153,15 @@ transitiva `tar` usada no build. As imagens finais contêm os arquivos
 estáticos e o Nginx. A revisão das dependências permanece na matriz da
 Fase 13.
 
-O aceite em homologação inclui o disparo do workflow no GitHub, a leitura
-da imagem no GHCR, os hosts e certificados reais e a navegação com as
-APIs do ambiente. O acesso direto da AI pode ser validado antes do corte
-da API unificada, desde que a API escolhida esteja disponível para o
-painel. O login pelo Hub depende da integração entre as APIs em operação.
+A integração com `deploy.sh` foi validada localmente com os builds Docker
+do Hub, Site e Admin. Um projeto Compose isolado confirmou o healthcheck
+do Hub e o desligamento. O Nginx serviu `/`, `/solucoes` e `/ativar-loja`.
+Os HTMLs gerados confirmaram a base do Core, o link para o Hub no Site,
+a origem de login único no Admin e o checkout da AI desativado. O teste
+do script simulou a publicação e o desligamento da homologação com a AI
+desativada, e os dry runs confirmaram a seleção de cada ambiente.
+
+O aceite na VPS inclui o DNS, o certificado TLS, o login com a API do
+ambiente e a navegação entre o Hub, o Site e o Admin. Para a publicação
+independente via GHCR, valide também o workflow e a leitura da imagem
+no registry. O aceite da AI fica para a ativação do produto.
