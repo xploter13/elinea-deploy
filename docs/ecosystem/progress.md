@@ -682,3 +682,11 @@ Passaram a instalação imutável, o build Docker, 72 testes e 28
 comparações visuais com zero pixels diferentes. Os avisos de
 dependências de outras severidades seguem registrados na
 [matriz da Fase 13](phase-13-validation.md).
+
+O Admin e a Gestão zeraram os alertas críticos dos lockfiles npm e
+Yarn. Passaram as instalações limpas, os builds, os typechecks e
+os 60 testes dos dois painéis. O tema do UI preservou as alturas
+de linha de referência. As 12 comparações no Chromium passaram, com
+dez capturas idênticas e duas dentro da tolerância. A
+[matriz da Fase 13](phase-13-validation.md#correção-dos-alertas-críticos-do-admin-e-da-gestão)
+registra o escopo visual e os alertas restantes.

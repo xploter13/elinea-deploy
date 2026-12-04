@@ -120,6 +120,49 @@ pixels diferentes. A matriz usou duas lojas fictícias, viewport de
 carrinho e checkout, incluindo o modo catálogo. Os redirecionamentos
 do carrinho e do checkout do catálogo para a listagem também passaram.
 
+## Correção dos alertas críticos do Admin e da Gestão
+
+Os dois painéis foram atualizados para Nuxt 4.7.1, Vue 3.5.47 e Vue
+Router 5.6.1. A atualização do Router acompanha a versão usada pelo
+Nuxt e permite carregar o plugin de tipos para as rotas. Os
+lockfiles npm e Yarn resolvem `tar` 7.5.24 e `node-forge` 1.4.4.
+As versões de Lucide, Tailwind e DaisyUI foram fixadas nas usadas
+pelas imagens npm de referência para alinhar os dois gerenciadores.
+
+| Auditoria por painel | Críticos | Altos | Moderados | Baixos |
+| --- | ---: | ---: | ---: | ---: |
+| npm | 0 | 1 | 9 | 1 |
+| Yarn Classic | 0 | 44 | 9 | 1 |
+
+O alerta alto do npm é do `tar`. O Yarn Classic conta ocorrências
+por caminho de dependência. Sua auditoria também lista alertas altos
+em outras dependências transitivas. Os avisos aplicáveis seguem
+abertos para o aceite da Fase 13.
+
+Passaram `npm ci` com Node 22 no Dockerfile de publicação e
+`yarn install --frozen-lockfile` a partir de instalações limpas.
+Os builds de produção, a geração estática e a verificação de tipos
+com o `vue-tsc` do UI passaram com ambos os lockfiles. Passaram os
+20 testes do Admin, 40 da Gestão e 32 do UI. O UI também passou
+pelo build e pela verificação de tipos. Os builds emitiram avisos
+de sourcemaps e o Yarn reportou avisos de dependências pares do Nuxt.
+
+O novo compilador preservava expressões de altura de linha que antes
+eram arredondadas no CSS. O tema compartilhado do painel passou a
+declarar esses valores explicitamente para preservar as medidas da
+referência.
+
+No Chromium com APIs simuladas, passaram as 12 comparações pixel a
+pixel. Dez ficaram idênticas. Nas duas capturas da Gestão em desktop
+escuro, quatro pixels na borda do avatar variaram até sete níveis
+por canal de cor em uma repetição. A tolerância local era de até
+16 pixels e oito níveis por canal. As capturas confrontaram os builds
+npm e Yarn com as revisões de referência `3e5a556` do Admin em
+`/customers` e `0675ce1` da Gestão em `/platform/users`.
+Passaram desktop claro e escuro a 1440 × 1000 e celular claro a
+390 × 844. O navegador verificou erros de execução, overflow, menu
+móvel e, no Admin, foco e cancelamento do diálogo de exclusão.
+
 ## Aceite em homologação
 
 A matriz funcional local passou nos cenários registrados. O aceite de
