@@ -4,6 +4,7 @@ set -Eeuo pipefail
 umask 077
 
 deploy_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+source "$deploy_root/scripts/checkouts.sh"
 source_root=${SOURCE_ROOT:-/opt/elinea-build}
 environment=
 version=$(date -u +%Y.%m.%d-%H%M%S)
@@ -227,10 +228,14 @@ if [[ "${SKIP_SOURCE_UPDATE:-0}" != 1 ]]; then
   # images execute as non-root users, so source files must be world-readable.
   umask 022
   for repository in "${repositories[@]}"; do
-    repository_path="$source_root/$repository"
-    if [[ "$repository" == elinea-hub-spa && ! -e "$repository_path" ]]; then
-      git clone --branch "$branch" --single-branch git@github.com:xploter13/elinea-hub-spa.git "$repository_path"
-      continue
+    repository_path=$(checkout_path "$source_root" "$repository")
+    if [[ ! -e "$repository_path" && ! -L "$repository_path" ]]; then
+      case "$repository" in
+        elinea-ecommerce-admin|elinea-ecommerce-storefront|elinea-hub-spa)
+          git clone --branch "$branch" --single-branch "git@github.com:xploter13/$repository.git" "$repository_path"
+          continue
+          ;;
+      esac
     fi
     [[ -d "$repository_path/.git" ]] || fail "repositório ausente: $repository_path"
     [[ -z "$(git -C "$repository_path" status --porcelain)" ]] || fail "$repository possui alterações locais"

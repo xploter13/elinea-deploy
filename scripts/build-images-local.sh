@@ -6,6 +6,7 @@ source_root=${2:-/opt/elinea-build}
 version=${3:-$(date -u +%Y.%m.%d-%H%M)}
 namespace=${REGISTRY_NAMESPACE:-elinea}
 deploy_root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+source "$deploy_root/scripts/checkouts.sh"
 
 case "$environment" in
   homologation)
@@ -29,7 +30,7 @@ if [[ "$environment" == homologation ]]; then
   repositories+=(elinea-hub-spa)
 fi
 for repository in "${repositories[@]}"; do
-  repository_path="$source_root/$repository"
+  repository_path=$(checkout_path "$source_root" "$repository")
   if [[ ! -d "$repository_path/.git" ]]; then
     echo "Repositório ausente: $repository_path" >&2
     exit 1
@@ -77,7 +78,7 @@ for app in elinea-ecommerce-admin elinea-gestao; do
   fi
   build_image "$image_name" \
     --file "$deploy_root/docker/static.Dockerfile" \
-    --build-arg APP_DIR="$app" \
+    --build-arg APP_DIR="$(basename "$(checkout_path "$source_root" "$app")")" \
     --build-arg NUXT_PUBLIC_API_BASE="$api_url" \
     --build-arg NUXT_PUBLIC_SITE=default \
     "${panel_args[@]}" \
@@ -86,7 +87,7 @@ done
 
 build_image elinea-storefront \
   --file "$deploy_root/docker/nuxt.Dockerfile" \
-  --build-arg APP_DIR=elinea-ecommerce-storefront \
+  --build-arg APP_DIR="$(basename "$(checkout_path "$source_root" elinea-ecommerce-storefront)")" \
   "$source_root"
 
 if [[ "$environment" == homologation ]]; then

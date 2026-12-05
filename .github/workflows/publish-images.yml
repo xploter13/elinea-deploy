@@ -68,7 +68,7 @@ jobs:
       - name: Baixar Admin
         uses: actions/checkout@v4
         with:
-          repository: xploter13/elinea-admin
+          repository: xploter13/elinea-ecommerce-admin
           token: ${{ secrets.REPOSITORIES_TOKEN }}
           ref: ${{ inputs.environment == 'production' && 'master' || 'develop' }}
           path: workspace/elinea-ecommerce-admin
@@ -84,7 +84,7 @@ jobs:
       - name: Baixar Storefront
         uses: actions/checkout@v4
         with:
-          repository: xploter13/elinea-storefront
+          repository: xploter13/elinea-ecommerce-storefront
           token: ${{ secrets.REPOSITORIES_TOKEN }}
           ref: ${{ inputs.environment == 'production' && 'master' || 'develop' }}
           path: workspace/elinea-ecommerce-storefront

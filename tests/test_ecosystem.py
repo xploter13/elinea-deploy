@@ -96,10 +96,16 @@ class EcosystemContracts(unittest.TestCase):
                 'NUXT_PUBLIC_BILLING_API_BASE=https://api.homolog.example.test/api/v1/billing\n'
             )
             for repository in [
-                'elinea-api', 'elinea-ecommerce-admin', 'elinea-gestao',
-                'elinea-ecommerce-storefront', 'elinea-sdk', 'elinea-ui', 'elinea-site', 'elinea-hub-spa',
+                'elinea-api', 'elinea-admin', 'elinea-gestao', 'storefront-origin',
+                'elinea-sdk', 'elinea-ui', 'elinea-site', 'elinea-hub-spa',
             ]:
-                subprocess.run(['git', 'init', '-q', '-b', 'develop', str(workspace / repository)], check=True)
+                checkout = workspace / repository
+                subprocess.run(['git', 'init', '-q', '-b', 'develop', str(checkout)], check=True)
+                subprocess.run([
+                    'git', '-C', str(checkout), '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.test',
+                    'commit', '-qm', 'Initial commit', '--allow-empty',
+                ], check=True)
+                subprocess.run(['git', '-C', str(checkout), 'remote', 'add', 'origin', '.'], check=True)
 
             docker = workspace / 'docker'
             docker.write_text(textwrap.dedent('''\
@@ -122,9 +128,15 @@ class EcosystemContracts(unittest.TestCase):
             log = workspace / 'docker-calls.jsonl'
             command = [
                 'bash', str(deploy / 'scripts/deploy.sh'), '--homologation',
-                '--source-root', str(workspace), '--skip-update',
+                '--source-root', str(workspace),
             ]
-            env = {'PATH': str(workspace) + os.pathsep + os.environ['PATH'], 'DOCKER_CALLS': str(log)}
+            env = {
+                'PATH': str(workspace) + os.pathsep + os.environ['PATH'],
+                'DOCKER_CALLS': str(log),
+                'GIT_CONFIG_COUNT': '1',
+                'GIT_CONFIG_KEY_0': f'url.{workspace / "storefront-origin"}.insteadOf',
+                'GIT_CONFIG_VALUE_0': 'git@github.com:xploter13/elinea-ecommerce-storefront.git',
+            }
             subprocess.run(command + ['--version', 'test'], env=env, capture_output=True, text=True, check=True)
             calls = [json.loads(line) for line in log.read_text().splitlines()]
             hub_build, _ = next((args, values) for args, values in calls if 'APP_DIR=elinea-hub-spa' in args)
@@ -135,8 +147,12 @@ class EcosystemContracts(unittest.TestCase):
             site_build, _ = next((args, values) for args, values in calls if 'APP_DIR=elinea-site' in args)
             self.assertIn('NUXT_PUBLIC_HUB_URL=https://portal.homolog.example.test', site_build)
             self.assertIn('NUXT_PUBLIC_BILLING_API_BASE=', site_build)
-            admin_build, _ = next((args, values) for args, values in calls if 'APP_DIR=elinea-ecommerce-admin' in args)
+            admin_build, _ = next((args, values) for args, values in calls if 'APP_DIR=elinea-admin' in args)
             self.assertIn('NUXT_PUBLIC_CORE_SIGN_ON_HUB_ORIGIN=https://portal.homolog.example.test', admin_build)
+            self.assertIn('fixture/elinea-admin:homologation-test', admin_build)
+            self.assertFalse((workspace / 'elinea-ecommerce-admin').exists())
+            self.assertTrue((workspace / 'elinea-ecommerce-storefront' / '.git').is_dir())
+            self.assertTrue(any('APP_DIR=elinea-ecommerce-storefront' in args for args, _ in calls))
             migration = next(values for args, values in calls if args[-4:] == ['-T', 'api', 'sh', '-se'])
             self.assertEqual(migration['CORE_MODULE_ENABLED'], 'true')
             self.assertEqual(migration['CORE_HUB_URL'], 'https://portal.homolog.example.test')

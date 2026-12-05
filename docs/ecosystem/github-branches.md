@@ -12,8 +12,8 @@ Atualização autorizada em 2026-11-25. Os nove repositórios permanecem indepen
 | Diretório local | Repositório GitHub | Branches oficiais |
 | --- | --- | --- |
 | elinea-api | xploter13/elinea-api | master / develop |
-| elinea-ecommerce-admin | xploter13/elinea-admin | master / develop |
-| elinea-ecommerce-storefront | xploter13/elinea-storefront | master / develop |
+| elinea-ecommerce-admin | xploter13/elinea-ecommerce-admin | master / develop |
+| elinea-ecommerce-storefront | xploter13/elinea-ecommerce-storefront | master / develop |
 | elinea-ai-api | xploter13/eliena-ai-api | develop |
 | elinea-gestao | xploter13/elinea-gestao | master / develop |
 | elinea-site | xploter13/elinea-site | master / develop |

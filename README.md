@@ -48,7 +48,7 @@ A primeira acompanha a versão atual do ambiente. A segunda é imutável e permi
 Pré-requisitos no GitHub:
 
 1. Crie os repositórios privados `xploter13/elinea-deploy` e `xploter13/elinea-site` e envie os respectivos projetos.
-2. No repositório `elinea-deploy`, crie o secret `REPOSITORIES_TOKEN` com um fine-grained personal access token que tenha `Contents: Read` nos repositórios `elinea-api`, `elinea-admin`, `elinea-gestao`, `elinea-storefront`, `elinea-sdk`, `elinea-ui` e `elinea-site`.
+2. No repositório `elinea-deploy`, crie o secret `REPOSITORIES_TOKEN` com um fine-grained personal access token que tenha `Contents: Read` nos repositórios `elinea-api`, `elinea-ecommerce-admin`, `elinea-gestao`, `elinea-ecommerce-storefront`, `elinea-sdk`, `elinea-ui` e `elinea-site`.
 3. Nas configurações de Actions do `elinea-deploy`, mantenha a permissão de escrita em Packages para o `GITHUB_TOKEN`.
 4. Faça merge da versão desejada em `develop` para homologação ou em `master` para produção em cada repositório. O workflow seleciona a branch explicitamente pelo ambiente.
 5. Execute manualmente o workflow `Publicar imagens`, selecione `homologation` ou `production` e informe uma versão, como `2026.09.10-1`.
@@ -121,10 +121,12 @@ Na VPS, execute este comando a partir do `elinea-deploy`.
 O script atualiza os fontes em `develop`, constrói as imagens locais,
 executa as migrations e publica o Hub pelo Traefik no projeto Compose
 `elinea-hub-homologation`. Por padrão os fontes ficam em `/opt/elinea-build`.
-Se o checkout do Hub estiver ausente, o script o clona pelo SSH do GitHub
-na primeira execução. A chave da VPS precisa ter leitura em
-`xploter13/elinea-hub-spa`. Com `--skip-update`, prepare o checkout
-em `develop` antes de rodar o script.
+O Admin e o Storefront também aceitam os diretórios legados `elinea-admin`
+e `elinea-storefront`. Se o checkout de um deles ou do Hub estiver ausente,
+o script o clona pelo SSH do GitHub no diretório esperado. A chave da VPS
+precisa ter acesso de leitura aos repositórios `xploter13/elinea-ecommerce-admin`,
+`xploter13/elinea-ecommerce-storefront` e `xploter13/elinea-hub-spa`. Com
+`--skip-update`, prepare todos os checkouts em `develop` antes do deploy.
 
 O endereço padrão é `https://hub.homolog.elinea.com.br`. Confira se esse
 host resolve para o Traefik da VPS. Para usar outro host, configure
