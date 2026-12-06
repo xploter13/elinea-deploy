@@ -44,6 +44,11 @@ done
 
 install -m 0644 "$deploy_root/root.dockerignore" "$source_root/.dockerignore"
 
+static_build_options=(
+  --file "$deploy_root/docker/static.Dockerfile"
+  --build-context "nginx_config=$deploy_root/docker/nginx"
+)
+
 build_image() {
   local name=$1
   shift
@@ -57,7 +62,7 @@ build_image elinea-api --target app "$source_root/elinea-api"
 build_image elinea-api-web --target web "$source_root/elinea-api"
 
 build_image elinea-site \
-  --file "$deploy_root/docker/static.Dockerfile" \
+  "${static_build_options[@]}" \
   --build-arg APP_DIR=elinea-site \
   --build-arg NUXT_PUBLIC_API_BASE="$api_url" \
   --build-arg NUXT_PUBLIC_SITE_URL="${NUXT_PUBLIC_SITE_URL:-$site_url}" \
@@ -77,7 +82,7 @@ for app in elinea-ecommerce-admin elinea-gestao; do
     )
   fi
   build_image "$image_name" \
-    --file "$deploy_root/docker/static.Dockerfile" \
+    "${static_build_options[@]}" \
     --build-arg APP_DIR="$(basename "$(checkout_path "$source_root" "$app")")" \
     --build-arg NUXT_PUBLIC_API_BASE="$api_url" \
     --build-arg NUXT_PUBLIC_SITE=default \
@@ -92,7 +97,7 @@ build_image elinea-storefront \
 
 if [[ "$environment" == homologation ]]; then
   build_image elinea-hub-spa \
-    --file "$deploy_root/docker/static.Dockerfile" \
+    "${static_build_options[@]}" \
     --build-arg APP_DIR=elinea-hub-spa \
     --build-arg NUXT_PUBLIC_CORE_API_BASE="${NUXT_PUBLIC_CORE_API_BASE:-$api_url/core}" \
     --build-arg NUXT_PUBLIC_CORE_SIGN_ON_ENABLED="${NUXT_PUBLIC_CORE_SIGN_ON_ENABLED:-false}" \

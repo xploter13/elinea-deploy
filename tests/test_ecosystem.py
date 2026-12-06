@@ -123,6 +123,12 @@ class EcosystemContracts(unittest.TestCase):
                     print(Path(args[args.index('--env-file') + 1]).read_text())
                 elif 'horizon:list' in args:
                     print('| supervisor-fixture | running |')
+                elif args[-1].endswith('/precos?periodo=monthly'):
+                    if os.environ.get('SITE_REDIRECT_MISSING'):
+                        print('  HTTP/1.1 200 OK')
+                    else:
+                        print('  HTTP/1.1 301 Moved Permanently')
+                        print('  Location: /e-commerce/precos?periodo=monthly')
             '''))
             docker.chmod(0o755)
             log = workspace / 'docker-calls.jsonl'
@@ -147,6 +153,7 @@ class EcosystemContracts(unittest.TestCase):
             site_build, _ = next((args, values) for args, values in calls if 'APP_DIR=elinea-site' in args)
             self.assertIn('NUXT_PUBLIC_HUB_URL=https://portal.homolog.example.test', site_build)
             self.assertIn('NUXT_PUBLIC_BILLING_API_BASE=', site_build)
+            self.assertIn(f'nginx_config={deploy / "docker/nginx"}', site_build)
             admin_build, _ = next((args, values) for args, values in calls if 'APP_DIR=elinea-admin' in args)
             self.assertIn('NUXT_PUBLIC_CORE_SIGN_ON_HUB_ORIGIN=https://portal.homolog.example.test', admin_build)
             self.assertIn('fixture/elinea-admin:homologation-test', admin_build)
@@ -164,6 +171,14 @@ class EcosystemContracts(unittest.TestCase):
             self.assertEqual(values['SPA_HOST'], 'portal.homolog.example.test')
             self.assertNotIn('elinea-ai-spa', log.read_text())
             self.assertNotIn('/api/v1/ai/', log.read_text())
+            self.assertIn('IMAGE_TAG=homologation-test', env_file.read_text())
+
+            failed = subprocess.run(
+                command + ['--skip-update', '--version', 'no-redirect'],
+                env={**env, 'SITE_REDIRECT_MISSING': '1'}, capture_output=True, text=True,
+            )
+            self.assertNotEqual(failed.returncode, 0)
+            self.assertIn('HTTP 301 e preservar a query', failed.stderr)
             self.assertIn('IMAGE_TAG=homologation-test', env_file.read_text())
 
             log.unlink()

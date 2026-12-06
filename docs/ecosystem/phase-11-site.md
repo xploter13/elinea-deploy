@@ -45,3 +45,24 @@ continuam com `noindex`.
   antiga de planos, os preços, o aceite dos termos e os checkouts
   de E-commerce e AI com respostas simuladas. A confirmação da
   loja consultou o pedido usando o identificador da URL.
+
+## Revalidação em homologação
+
+- A origem HTTPS da VPS respondeu 200 em `/precos` e redirecionou
+  `/compra-concluida` para uma URL HTTP com barra final. As mesmas
+  respostas ocorreram no domínio público.
+- O build estático passou a buscar a configuração Nginx no checkout
+  do Deploy que executa o build. A nova imagem foi construída em um
+  contexto sem outro checkout do Deploy. Os 24 redirecionamentos
+  retornaram 301 preservando a query, e as páginas de contratação e
+  confirmação responderam 200 direto com `noindex`. O script de
+  homologação passou a verificar o 301 de preços durante o deploy.
+- A API pública respondeu 200 para planos e termos, com CORS para o
+  Site. A consulta com uma referência inexistente retornou 404. Os
+  pedidos de teste para os planos E-commerce e Catálogo receberam 422
+  porque o preço recorrente do Stripe diverge do cadastro dos planos.
+  A API não gerou uma sessão para retornar do Checkout.
+
+O aceite depende de publicar a imagem corrigida do Site e alinhar os
+preços do sandbox com os planos de homologação para testar o retorno
+com um pedido válido. A ativação da AI fica fora deste teste.

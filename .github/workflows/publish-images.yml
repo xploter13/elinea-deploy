@@ -157,6 +157,7 @@ jobs:
         with:
           context: workspace
           file: workspace/elinea-deploy/docker/static.Dockerfile
+          build-contexts: nginx_config=workspace/elinea-deploy/docker/nginx
           push: true
           build-args: |
             APP_DIR=elinea-site
@@ -176,6 +177,7 @@ jobs:
         with:
           context: workspace
           file: workspace/elinea-deploy/docker/static.Dockerfile
+          build-contexts: nginx_config=workspace/elinea-deploy/docker/nginx
           push: true
           build-args: |
             APP_DIR=elinea-ecommerce-admin
@@ -192,6 +194,7 @@ jobs:
         with:
           context: workspace
           file: workspace/elinea-deploy/docker/static.Dockerfile
+          build-contexts: nginx_config=workspace/elinea-deploy/docker/nginx
           push: true
           build-args: |
             APP_DIR=elinea-gestao

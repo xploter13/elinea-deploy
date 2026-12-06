@@ -26,11 +26,13 @@ RUN npm ci \
     && npm run generate \
     && mkdir -p /workspace/nginx-routes \
     && if [ "$APP_DIR" = "elinea-site" ]; then \
-        node --experimental-strip-types scripts/render-redirects.mjs > /workspace/nginx-routes/site.conf; \
+        node --experimental-strip-types scripts/render-redirects.mjs > /workspace/nginx-routes/site.conf \
+        && test -s /workspace/nginx-routes/site.conf; \
     fi
 
 FROM docker.io/library/nginx:1.28-alpine
 ARG APP_DIR
-COPY elinea-deploy/docker/nginx/static.conf /etc/nginx/conf.d/default.conf
+COPY --from=nginx_config static.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /workspace/nginx-routes/ /etc/nginx/app-routes/
 COPY --from=build /workspace/${APP_DIR}/.output/public /usr/share/nginx/html
+RUN nginx -t

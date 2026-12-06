@@ -123,6 +123,7 @@ jobs:
         with:
           context: workspace
           file: workspace/elinea-deploy/docker/static.Dockerfile
+          build-contexts: nginx_config=workspace/elinea-deploy/docker/nginx
           push: true
           tags: ghcr.io/${{ github.repository_owner }}/${{ env.APP_DIR }}:${{ inputs.environment }}-${{ inputs.version }}
           build-args: |

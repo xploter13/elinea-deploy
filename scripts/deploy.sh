@@ -299,6 +299,14 @@ for attempt in {1..30}; do
 done
 [[ "$horizon_ready" == 1 ]] || fail "Horizon não iniciou um supervisor no prazo esperado"
 "${compose[@]}" exec -T site wget -qO /dev/null http://127.0.0.1/
+if [[ "$environment" == homologation ]]; then
+  site_redirect=$("${compose[@]}" exec -T site wget -SO /dev/null 'http://127.0.0.1/precos?periodo=monthly' 2>&1)
+  redirect_status=$(awk '$1 ~ /^HTTP\// { print $2; exit }' <<< "$site_redirect")
+  redirect_location=$(awk 'tolower($1) == "location:" { print $2; exit }' <<< "$site_redirect")
+  if [[ "$redirect_status" != 301 || "$redirect_location" != '/e-commerce/precos?periodo=monthly' ]]; then
+    fail "o Site deve redirecionar /precos para /e-commerce/precos com HTTP 301 e preservar a query"
+  fi
+fi
 "${compose[@]}" exec -T api-web wget -qO /dev/null http://127.0.0.1/
 if enabled AI_MODULE_ENABLED; then
   "${compose[@]}" exec -T api-web wget -qO /dev/null http://127.0.0.1/api/v1/ai/health/ready
