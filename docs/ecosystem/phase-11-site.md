@@ -66,3 +66,49 @@ continuam com `noindex`.
 O aceite depende de publicar a imagem corrigida do Site e alinhar os
 preços do sandbox com os planos de homologação para testar o retorno
 com um pedido válido. A ativação da AI fica fora deste teste.
+
+### Verificação após o deploy informado
+
+- A correção foi publicada no GitHub em `ee7838e`. No domínio público,
+  as 24 variantes de rotas legadas ainda retornaram 200. A origem da
+  VPS também retornou 200 em `/precos` e apontou a confirmação sem
+  barra final para uma URL HTTP. O sitemap respondeu 200 com as 18
+  URLs HTTPS esperadas.
+- No Chromium, a confirmação terminou em HTTPS, preservou
+  `solicitacao` e consultou a API com essa referência. A API
+  retornou 404 para o identificador fictício e o Site exibiu a
+  mensagem de solicitação indisponível.
+- Um novo checkout do plano E-commerce mensal retornou HTTP 422
+  antes de criar a sessão no Stripe. A API pública ainda mostra
+  R$ 249,90 em BRL. É preciso conferir na Gestão de homologação o
+  ID do preço mensal salvo e se ele corresponde ao preço ativo
+  do sandbox usado pela API.
+- Os endpoints de saúde da AI e do Billing retornaram 503.
+
+### Revalidação de 07/12/2026
+
+- Os 24 endereços legados responderam 301 no domínio público, com
+  destino correto e preservação da query. O sitemap contém as 18 URLs
+  HTTPS esperadas. A contratação e a confirmação responderam 200
+  diretamente e mantiveram `noindex`.
+- No Chromium, a confirmação abriu diretamente por HTTPS, manteve
+  `solicitacao` e consultou a API. O identificador fictício retornou
+  404 e o Site exibiu a mensagem de solicitação indisponível.
+- O checkout mensal do E-commerce ainda retornou 422 por divergência
+  no preço recorrente. A API pública mostra R$ 249,90 em BRL e a
+  última gravação do plano em 10/11/2026. Falta conferir o ID do preço
+  mensal salvo na Gestão de homologação e repetir o pagamento de teste.
+- Os endpoints de saúde da AI e do Billing continuaram retornando 503.
+
+### Aceite final em homologação
+
+Após o ajuste do preço na Gestão de homologação, o checkout mensal
+do E-commerce abriu uma sessão no Stripe Sandbox para R$ 249,90 em BRL.
+O pagamento com cartão de teste voltou por HTTPS diretamente para
+`/compra-concluida?solicitacao=…`, com a referência esperada. No
+Chromium, a consulta real respondeu 200 com status `provisioned` e
+o Site exibiu “Sua loja foi criada.”.
+
+Os 24 redirecionamentos e as 18 URLs do sitemap passaram novamente.
+AI e Billing responderam 503 nos endpoints de saúde. A Fase 11 foi
+aceita em homologação para o Site e o checkout do E-commerce.

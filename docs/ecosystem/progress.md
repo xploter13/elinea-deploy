@@ -640,8 +640,11 @@ checkout lê o pedido após a restauração da rota estática.
 Passaram 24 testes do Site, oito de infraestrutura, a verificação de
 tipos e a geração estática. O Chromium confirmou a navegação e os
 fluxos de checkout com APIs simuladas. O
-[relatório da Fase 11](phase-11-site.md) registra o que precisa ser
-revalidado no domínio de homologação.
+[relatório da Fase 11](phase-11-site.md) também registra o aceite
+em homologação. Os 24 redirecionamentos preservaram as queries e o
+sitemap apresentou as 18 URLs esperadas. Um pagamento no Stripe
+Sandbox voltou por HTTPS com a referência da solicitação. O Site
+recebeu o estado `provisioned` da API e exibiu a confirmação da loja.
 
 ### Fase 12 — Publicação independente do Hub e da SPA da AI
 
