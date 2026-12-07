@@ -165,3 +165,25 @@ O aceite na VPS inclui o DNS, o certificado TLS, o login com a API do
 ambiente e a navegação entre o Hub, o Site e o Admin. Para a publicação
 independente via GHCR, valide também o workflow e a leitura da imagem
 no registry. O aceite da AI fica para a ativação do produto.
+
+## Validação do Hub em homologação
+
+- O DNS do Hub resolveu para a VPS, o certificado foi aceito com
+  TLS 1.3 e a entrada HTTP redirecionou com 301 para HTTPS.
+- A home, `/solucoes` e `/ativar-loja` responderam 200. Um asset
+  inexistente em `/_nuxt/` respondeu 404. No Chromium, abrir e
+  recarregar `/solucoes` sem sessão exibiu a tela de login.
+- O link **Área do cliente** no Site abriu o Hub. O Core respondeu
+  `ok` em `/api/v1/core/health` e aceitou a origem do Hub no
+  preflight de login com `Content-Type` e `Authorization`. A origem
+  de controle não recebeu permissão de CORS. `/me` sem sessão e uma
+  tentativa de login com dados fictícios responderam 401. O painel
+  exibiu o erro da API no formulário.
+- A tela de login direto do Admin abriu em homologação. O Hub usa
+  o Admin desse ambiente como destino e foi publicado com o login
+  único desativado. Falta entrar com uma conta de teste que tenha uma
+  empresa com loja vinculada e abrir essa loja pelo Hub.
+- O Hub foi publicado sem URL de destino para a AI. Os endpoints de
+  saúde da AI e do Billing retornaram 503 e a página da AI no Site
+  não apresentou botão de contratação. O aceite da SPA da AI foi
+  adiado para a ativação do produto.
