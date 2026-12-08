@@ -181,9 +181,31 @@ no registry. O aceite da AI fica para a ativação do produto.
   exibiu o erro da API no formulário.
 - A tela de login direto do Admin abriu em homologação. O Hub usa
   o Admin desse ambiente como destino e foi publicado com o login
-  único desativado. Falta entrar com uma conta de teste que tenha uma
-  empresa com loja vinculada e abrir essa loja pelo Hub.
+  único desativado.
 - O Hub foi publicado sem URL de destino para a AI. Os endpoints de
   saúde da AI e do Billing retornaram 503 e a página da AI no Site
   não apresentou botão de contratação. O aceite da SPA da AI foi
   adiado para a ativação do produto.
+
+Em 08/12/2026, o Chromium confirmou que o Admin preservou e exibiu
+duas referências fictícias distintas em `/login?conta=…` e que o
+login direto continuou disponível. O aceite do fluxo completo depende
+de uma conta de teste do Hub com uma loja vinculada em homologação.
+
+A conta de teste autenticou no Hub e conseguiu abrir a empresa
+`Teste Fase 12`. O Core respondeu 200 para a sessão, as empresas e
+a consulta de vínculos da empresa 1. A lista veio vazia na primeira
+consulta e o painel informou que a empresa não tinha soluções vinculadas.
+
+### Aceite do Hub em homologação
+
+Depois de salvar o vínculo na Gestão, **Minhas soluções** exibiu
+**Loja 1** na empresa de teste. No Chromium, o botão **Abrir Elínea
+E-commerce** abriu o Admin de homologação em `/login?conta=1`. O
+Admin exibiu **Loja vinculada no Hub · 1**, confirmando que recebeu
+o mesmo identificador. A abertura usa o login direto do Admin, com o
+login único desativado na configuração publicada.
+
+O Hub foi aceito em homologação. Os endpoints de saúde da AI e do
+Billing continuam com HTTP 503 e o aceite da SPA da AI fica para
+a ativação do produto.

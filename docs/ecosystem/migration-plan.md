@@ -50,7 +50,7 @@ Renomeações locais são reversíveis e preservam `.git`. Arquivos do Site prev
 |---|---|
 | API unificada | Deploy local ensaiado com dados fictícios. Repetir a importação da AI, a verificação do banco e do webhook do Billing e o callback privado do Paperclip em homologação. Confirmar o corte com uma única origem de escrita por módulo. [Roteiro da transição](unified-api-deploy.md). |
 | Support | Revalidar em homologação a consulta do Hub por empresa e produto, a abertura e o acompanhamento na AI, o atendimento pela Gestão e o suporte operacional do E-commerce por loja. |
-| Fase 12 | Builds independentes, execução Compose e acesso validados localmente. Publicar os painéis e conferir DNS, TLS, CORS e acesso aos produtos em homologação. Veja o [procedimento da Fase 12](phase-12-infra.md). |
+| Fase 12 | Hub aceito em homologação. Publicação e aceite da SPA da AI adiados para a ativação do produto. Veja o [procedimento da Fase 12](phase-12-infra.md). |
 | Fase 13 | Matriz local executada. Tratar os avisos relevantes de dependências e repetir as verificações que exigem o ambiente de homologação. [Resultados](phase-13-validation.md). |
 
 O provisionamento do workspace da AI após a assinatura paga permanece

@@ -656,6 +656,11 @@ os checks da API unificada para CORS e login único. O procedimento
 registra DNS, TLS, filas, backups, rollback e o que falta validar em
 homologação. [Relatório da Fase 12](phase-12-infra.md).
 
+O Hub foi aceito na VPS de homologação. A conta de teste autenticou
+no Core e abriu o E-commerce pelo Hub. O Admin recebeu e exibiu o
+identificador da mesma loja. A publicação e o aceite da SPA da AI
+ficaram para a ativação do produto.
+
 ### Ensaio do Deploy de AI e Billing
 
 O `elinea-deploy` configura AI e Billing por ambiente e aplica as
