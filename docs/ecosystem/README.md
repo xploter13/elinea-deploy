@@ -4,6 +4,8 @@ Gênios Mídia → Elínea → produtos independentes. Produtos independentes, f
 
 Este diretório mantém o registro versionável da migração coordenada entre repositórios. Não transforma o workspace em monorepo. Cada aplicação mantém Git, dependências, dados, contratos e publicação próprios.
 
+- [Arquitetura do ecossistema](ARCHITECTURE.md).
+- [Especificação do projeto](PROJECT_SPEC.md).
 - [Diagnóstico e baseline](phase-01-diagnosis.md).
 - [Reorganização local](phase-02-reorganization.md).
 - [Consolidação do UI](phase-03-ui.md).
