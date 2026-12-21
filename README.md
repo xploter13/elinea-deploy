@@ -108,6 +108,18 @@ fora do script. O workflow GHCR publica o Hub separadamente via
 Cadastre o webhook do E-commerce em `https://api.elinea.com.br/stripe/webhook`
 e configure `STRIPE_WEBHOOK_SECRET`.
 
+### Volumes de produção
+
+`PRODUCTION_DATA_PREFIX` define o prefixo dos volumes MySQL, Redis e storage.
+Sem valor, o Compose usa o nome do projeto como nas instalações existentes.
+Os certificados do Traefik continuam no volume original. Escolha um prefixo
+exclusivo para uma base nova e preserve esse valor no arquivo de produção.
+Alterar o prefixo troca os volumes usados no próximo deploy. O Compose
+não copia dados entre eles. Nunca reutilize o prefixo da homologação.
+
+Confira os nomes antes de publicar com
+`docker compose --env-file .env.production -p elinea-production -f compose.yml -f compose.production.yml config --format json | python3 -c 'import json,sys; print({k:v["name"] for k,v in json.load(sys.stdin)["volumes"].items()})'`.
+
 ## Adminer
 
 Para o banco da máquina de desenvolvimento, use
