@@ -1,6 +1,13 @@
 .env
 .env.production
 .env.homologation
+.env.deploy.*
+.env.spa.*
+!.env.spa.example
 .sources/
 backups/*
 !backups/.gitkeep
+
+# Local Python test cache
+__pycache__/
+*.py[cod]

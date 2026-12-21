@@ -1,0 +1,23 @@
+x-paperclip-environment: &paperclip-env
+  AI_PAPERCLIP_URL: http://paperclip-bridge:8080
+
+services:
+  api:
+    environment: *paperclip-env
+  horizon:
+    environment: *paperclip-env
+  scheduler:
+    environment: *paperclip-env
+  paperclip-bridge:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on: [api-web]
+    volumes:
+      - ./docker/nginx/paperclip-bridge.conf:/etc/nginx/conf.d/default.conf:ro
+    networks: [backend, orchestration]
+    mem_limit: 48m
+
+networks:
+  orchestration:
+    name: ${PAPERCLIP_NETWORK:?Defina a rede existente do Paperclip}
+    external: true

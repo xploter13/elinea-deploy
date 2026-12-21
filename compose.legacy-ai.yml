@@ -1,0 +1,21 @@
+services:
+  legacy-ai:
+    image: nginx:1.28-alpine
+    restart: unless-stopped
+    depends_on: [api-web]
+    environment:
+      LEGACY_MODULE: ai
+      NGINX_ENVSUBST_FILTER: ^LEGACY_MODULE$
+    volumes:
+      - ./docker/nginx/legacy-api.conf.template:/etc/nginx/templates/default.conf.template:ro
+    networks: [proxy, backend]
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=elinea-proxy
+      - traefik.http.routers.legacy-ai-${ENVIRONMENT_SLUG}.rule=Host(`${AI_LEGACY_HOST:?Defina o host legado da AI}`)
+      - traefik.http.routers.legacy-ai-${ENVIRONMENT_SLUG}.entrypoints=websecure
+      - traefik.http.routers.legacy-ai-${ENVIRONMENT_SLUG}.priority=200
+      - traefik.http.routers.legacy-ai-${ENVIRONMENT_SLUG}.tls.certresolver=cloudflare
+      - traefik.http.routers.legacy-ai-${ENVIRONMENT_SLUG}.middlewares=security-headers@file,compress@file
+      - traefik.http.services.legacy-ai-${ENVIRONMENT_SLUG}.loadbalancer.server.port=80
+    mem_limit: 48m

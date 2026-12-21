@@ -43,8 +43,12 @@ jobs:
 
           if [[ "$RELEASE_ENVIRONMENT" == "production" ]]; then
             echo "api_url=https://api.elinea.com.br/api/v1" >> "$GITHUB_OUTPUT"
+            echo "site_url=https://elinea.com.br" >> "$GITHUB_OUTPUT"
+            echo "hub_url=https://hub.elinea.com.br" >> "$GITHUB_OUTPUT"
           else
             echo "api_url=https://api.homolog.elinea.com.br/api/v1" >> "$GITHUB_OUTPUT"
+            echo "site_url=https://homolog.elinea.com.br" >> "$GITHUB_OUTPUT"
+            echo "hub_url=https://hub.homolog.elinea.com.br" >> "$GITHUB_OUTPUT"
           fi
 
           echo "tag=$RELEASE_ENVIRONMENT-$RELEASE_VERSION" >> "$GITHUB_OUTPUT"
@@ -52,6 +56,7 @@ jobs:
       - name: Baixar configuração de deploy
         uses: actions/checkout@v4
         with:
+          ref: ${{ inputs.environment == 'production' && 'master' || 'develop' }}
           path: workspace/elinea-deploy
 
       - name: Baixar API
@@ -59,34 +64,39 @@ jobs:
         with:
           repository: xploter13/elinea-api
           token: ${{ secrets.REPOSITORIES_TOKEN }}
+          ref: ${{ inputs.environment == 'production' && 'master' || 'develop' }}
           path: workspace/elinea-api
 
       - name: Baixar Admin
         uses: actions/checkout@v4
         with:
-          repository: xploter13/elinea-admin
+          repository: xploter13/elinea-ecommerce-admin
           token: ${{ secrets.REPOSITORIES_TOKEN }}
-          path: workspace/elinea-admin
+          ref: ${{ inputs.environment == 'production' && 'master' || 'develop' }}
+          path: workspace/elinea-ecommerce-admin
 
       - name: Baixar Gestão
         uses: actions/checkout@v4
         with:
           repository: xploter13/elinea-gestao
           token: ${{ secrets.REPOSITORIES_TOKEN }}
+          ref: ${{ inputs.environment == 'production' && 'master' || 'develop' }}
           path: workspace/elinea-gestao
 
       - name: Baixar Storefront
         uses: actions/checkout@v4
         with:
-          repository: xploter13/elinea-storefront
+          repository: xploter13/elinea-ecommerce-storefront
           token: ${{ secrets.REPOSITORIES_TOKEN }}
-          path: workspace/elinea-storefront
+          ref: ${{ inputs.environment == 'production' && 'master' || 'develop' }}
+          path: workspace/elinea-ecommerce-storefront
 
       - name: Baixar SDK
         uses: actions/checkout@v4
         with:
           repository: xploter13/elinea-sdk
           token: ${{ secrets.REPOSITORIES_TOKEN }}
+          ref: ${{ inputs.environment == 'production' && 'master' || 'develop' }}
           path: workspace/elinea-sdk
 
       - name: Baixar UI
@@ -94,6 +104,7 @@ jobs:
         with:
           repository: xploter13/elinea-ui
           token: ${{ secrets.REPOSITORIES_TOKEN }}
+          ref: ${{ inputs.environment == 'production' && 'master' || 'develop' }}
           path: workspace/elinea-ui
 
       - name: Baixar site institucional
@@ -101,6 +112,7 @@ jobs:
         with:
           repository: xploter13/elinea-site
           token: ${{ secrets.REPOSITORIES_TOKEN }}
+          ref: ${{ inputs.environment == 'production' && 'master' || 'develop' }}
           path: workspace/elinea-site
 
       - name: Preparar contexto dos builds
@@ -147,10 +159,15 @@ jobs:
         with:
           context: workspace
           file: workspace/elinea-deploy/docker/static.Dockerfile
+          build-contexts: nginx_config=workspace/elinea-deploy/docker/nginx
           push: true
           build-args: |
             APP_DIR=elinea-site
             NUXT_PUBLIC_API_BASE=${{ steps.release.outputs.api_url }}
+            NUXT_PUBLIC_SITE_URL=${{ vars.NUXT_PUBLIC_SITE_URL || steps.release.outputs.site_url }}
+            NUXT_PUBLIC_HUB_URL=${{ steps.release.outputs.hub_url }}
+            NUXT_PUBLIC_CORE_API_BASE=${{ vars[format('NUXT_PUBLIC_{0}_CORE_API_BASE', inputs.environment == 'production' && 'PROD' || 'HML')] || format('{0}/core', steps.release.outputs.api_url) }}
+            NUXT_PUBLIC_BILLING_API_BASE=${{ vars[format('NUXT_PUBLIC_{0}_BILLING_API_BASE', inputs.environment == 'production' && 'PROD' || 'HML')] }}
           tags: |
             ghcr.io/${{ github.repository_owner }}/elinea-site:${{ inputs.environment }}
             ghcr.io/${{ github.repository_owner }}/elinea-site:${{ steps.release.outputs.tag }}
@@ -162,10 +179,13 @@ jobs:
         with:
           context: workspace
           file: workspace/elinea-deploy/docker/static.Dockerfile
+          build-contexts: nginx_config=workspace/elinea-deploy/docker/nginx
           push: true
           build-args: |
-            APP_DIR=elinea-admin
+            APP_DIR=elinea-ecommerce-admin
             NUXT_PUBLIC_API_BASE=${{ steps.release.outputs.api_url }}
+            NUXT_PUBLIC_CORE_API_BASE=${{ vars[format('NUXT_PUBLIC_{0}_CORE_API_BASE', inputs.environment == 'production' && 'PROD' || 'HML')] || format('{0}/core', steps.release.outputs.api_url) }}
+            NUXT_PUBLIC_CORE_SIGN_ON_HUB_ORIGIN=${{ steps.release.outputs.hub_url }}
             NUXT_PUBLIC_SITE=default
           tags: |
             ghcr.io/${{ github.repository_owner }}/elinea-admin:${{ inputs.environment }}
@@ -178,6 +198,7 @@ jobs:
         with:
           context: workspace
           file: workspace/elinea-deploy/docker/static.Dockerfile
+          build-contexts: nginx_config=workspace/elinea-deploy/docker/nginx
           push: true
           build-args: |
             APP_DIR=elinea-gestao
@@ -195,7 +216,7 @@ jobs:
           context: workspace
           file: workspace/elinea-deploy/docker/nuxt.Dockerfile
           push: true
-          build-args: APP_DIR=elinea-storefront
+          build-args: APP_DIR=elinea-ecommerce-storefront
           tags: |
             ghcr.io/${{ github.repository_owner }}/elinea-storefront:${{ inputs.environment }}
             ghcr.io/${{ github.repository_owner }}/elinea-storefront:${{ steps.release.outputs.tag }}

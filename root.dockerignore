@@ -3,5 +3,10 @@
 **/.output
 **/node_modules
 **/.env
+**/.env.*
+**/.local-backups
+**/backups
+**/.aws
+**/.codex
 **/storage/logs
 **/vendor
