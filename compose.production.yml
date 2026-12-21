@@ -25,4 +25,10 @@ services:
         max-file: "3"
 
 volumes:
+  mysql_data:
+    name: ${PRODUCTION_DATA_PREFIX:-${COMPOSE_PROJECT_NAME}}_mysql_data
+  redis_data:
+    name: ${PRODUCTION_DATA_PREFIX:-${COMPOSE_PROJECT_NAME}}_redis_data
+  api_storage:
+    name: ${PRODUCTION_DATA_PREFIX:-${COMPOSE_PROJECT_NAME}}_api_storage
   traefik_certs:

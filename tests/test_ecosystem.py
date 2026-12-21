@@ -18,6 +18,26 @@ RENAMES = {
 
 
 class EcosystemContracts(unittest.TestCase):
+    @unittest.skipUnless(shutil.which('docker'), 'Docker Compose required')
+    def test_production_data_prefix_isolates_data_but_keeps_certificates(self):
+        def volumes(environment, prefix):
+            project = 'elinea-' + environment
+            example = '.env.example' if environment == 'production' else '.env.homologation.example'
+            config = subprocess.check_output([
+                'docker', 'compose', '--env-file', example, '-p', project,
+                '-f', 'compose.yml', '-f', f'compose.{environment}.yml', 'config', '--format', 'json',
+            ], cwd=DEPLOY, env={**os.environ, 'PRODUCTION_DATA_PREFIX': prefix})
+            return {k: v['name'] for k, v in json.loads(config)['volumes'].items()}
+
+        original = volumes('production', '')
+        fresh = volumes('production', 'elinea-prod-new')
+        staging = volumes('homologation', 'elinea-prod-new')
+        for key in ['mysql_data', 'redis_data', 'api_storage']:
+            self.assertEqual(original[key], 'elinea-production_' + key)
+            self.assertEqual(fresh[key], 'elinea-prod-new_' + key)
+            self.assertEqual(staging[key], 'elinea-homologation_' + key)
+        self.assertEqual(fresh['traefik_certs'], 'elinea-production_traefik_certs')
+
     def test_workspace_is_not_a_package_monorepo(self):
         self.assertFalse((WORKSPACE / 'package.json').exists())
         self.assertFalse((WORKSPACE / 'pnpm-workspace.yaml').exists())
