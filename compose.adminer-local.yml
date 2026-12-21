@@ -1,0 +1,13 @@
+services:
+  adminer:
+    extends:
+      file: compose.adminer.yml
+      service: adminer
+    environment:
+      ADMINER_DEFAULT_SERVER: host.docker.internal
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+networks:
+  backend:
+    internal: true
+  adminer_access:

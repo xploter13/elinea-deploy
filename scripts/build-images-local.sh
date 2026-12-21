@@ -26,7 +26,9 @@ case "$environment" in
 esac
 
 repositories=(elinea-api elinea-ecommerce-admin elinea-gestao elinea-ecommerce-storefront elinea-sdk elinea-ui elinea-site)
-if [[ "$environment" == homologation ]]; then
+build_hub=false
+if [[ "$environment" == homologation || "${HUB_ENABLED:-false}" == true ]]; then
+  build_hub=true
   repositories+=(elinea-hub-spa)
 fi
 for repository in "${repositories[@]}"; do
@@ -75,7 +77,7 @@ for app in elinea-ecommerce-admin elinea-gestao; do
   image_name=$app
   [[ "$app" != elinea-ecommerce-admin ]] || image_name=elinea-admin
   panel_args=()
-  if [[ "$environment" == homologation && "$app" == elinea-ecommerce-admin ]]; then
+  if [[ "$app" == elinea-ecommerce-admin && "$build_hub" == true ]]; then
     panel_args=(
       --build-arg NUXT_PUBLIC_CORE_API_BASE="${NUXT_PUBLIC_CORE_API_BASE:-$api_url/core}"
       --build-arg NUXT_PUBLIC_CORE_SIGN_ON_HUB_ORIGIN="${NUXT_PUBLIC_HUB_URL:-}"
@@ -95,13 +97,13 @@ build_image elinea-storefront \
   --build-arg APP_DIR="$(basename "$(checkout_path "$source_root" elinea-ecommerce-storefront)")" \
   "$source_root"
 
-if [[ "$environment" == homologation ]]; then
+if [[ "$build_hub" == true ]]; then
   build_image elinea-hub-spa \
     "${static_build_options[@]}" \
     --build-arg APP_DIR=elinea-hub-spa \
     --build-arg NUXT_PUBLIC_CORE_API_BASE="${NUXT_PUBLIC_CORE_API_BASE:-$api_url/core}" \
     --build-arg NUXT_PUBLIC_CORE_SIGN_ON_ENABLED="${NUXT_PUBLIC_CORE_SIGN_ON_ENABLED:-false}" \
-    --build-arg NUXT_PUBLIC_ECOMMERCE_ADMIN_URL="${NUXT_PUBLIC_ECOMMERCE_ADMIN_URL:-https://admin.homolog.elinea.com.br}" \
+    --build-arg NUXT_PUBLIC_ECOMMERCE_ADMIN_URL="${NUXT_PUBLIC_ECOMMERCE_ADMIN_URL:-https://admin.${site_url#https://}}" \
     --build-arg NUXT_PUBLIC_ECOMMERCE_CHECKOUT_URL="${NUXT_PUBLIC_ECOMMERCE_CHECKOUT_URL:-$site_url/e-commerce/contratar-loja}" \
     --build-arg NUXT_PUBLIC_AI_URL="${NUXT_PUBLIC_AI_URL:-}" \
     "$source_root"

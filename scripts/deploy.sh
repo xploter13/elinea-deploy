@@ -108,6 +108,7 @@ case "$environment" in
   production)
     branch=master
     env_file="$deploy_root/.env.production"
+    hub_project=elinea-hub-production
     project=elinea-production
     override_file="$deploy_root/compose.production.yml"
     ;;
@@ -128,7 +129,9 @@ if [[ "$dry_run" == 1 ]]; then
   printf 'Ação: %s\nAmbiente: %s\nBranch: %s\nProjeto Compose: %s\nTag: %s-%s\nFontes: %s\nAtualizar fontes: %s\n' \
     "$action" "$environment" "$branch" "$project" "$environment" "$version" "$source_root" "$update_sources"
   printf 'Proxy legado da AI: %s\nProxy legado do Billing: %s\nPonte Paperclip: %s\n' "$legacy_ai" "$legacy_billing" "$paperclip"
-  if [[ "$environment" == homologation ]]; then
+  if [[ "$environment" == production ]]; then
+    echo "Hub opcional (HUB_ENABLED=true): $hub_project"
+  else
     printf 'Projeto Compose do Hub: %s\n' "$hub_project"
   fi
   exit 0
@@ -156,8 +159,27 @@ namespace=$(setting REGISTRY_NAMESPACE)
 hub_url=$(setting NUXT_PUBLIC_HUB_URL)
 core_api_base=$(setting NUXT_PUBLIC_CORE_API_BASE)
 billing_api_base=$(setting NUXT_PUBLIC_BILLING_API_BASE)
-hub_build_settings=()
-if [[ "$environment" == homologation ]]; then
+hub_build_settings=(HUB_ENABLED=false)
+with_hub=0
+if [[ "$environment" == production ]]; then
+  if [[ -e "$deploy_root/.git" ]]; then
+    [[ "$(git -C "$deploy_root" branch --show-current)" == master ]] ||
+      fail "execute a produção pelo elinea-deploy em master"
+    [[ -z "$(git -C "$deploy_root" status --porcelain --untracked-files=no)" ]] ||
+      fail "elinea-deploy possui alterações locais"
+  fi
+  [[ "$domain" == elinea.com.br && "$(setting ENVIRONMENT_SLUG)" == production && "$(setting APP_ENV)" == production ]] ||
+    fail "confira DOMAIN, ENVIRONMENT_SLUG e APP_ENV de produção"
+  for key in REGISTRY_NAMESPACE APP_KEY DB_DATABASE DB_USERNAME DB_PASSWORD MYSQL_ROOT_PASSWORD REDIS_PASSWORD CF_DNS_API_TOKEN ACME_EMAIL; do
+    [[ -n "$(setting "$key")" ]] || fail "defina $key em $env_file"
+  done
+  if enabled HUB_ENABLED; then
+    enabled CORE_MODULE_ENABLED || fail "o Hub exige CORE_MODULE_ENABLED=true em produção"
+    repositories=(elinea-hub-spa "${repositories[@]}")
+  fi
+fi
+if [[ "$environment" == homologation ]] || enabled HUB_ENABLED; then
+  with_hub=1
   [[ -n "$domain" && -n "$namespace" ]] || fail "defina DOMAIN e REGISTRY_NAMESPACE em $env_file"
   hub_host=$(setting HUB_HOST)
   hub_host=${hub_host:-hub.$domain}
@@ -192,6 +214,7 @@ if [[ "$environment" == homologation ]]; then
     billing_api_base=
   fi
   hub_build_settings=(
+    HUB_ENABLED=true
     "NUXT_PUBLIC_ECOMMERCE_ADMIN_URL=$admin_url"
     "NUXT_PUBLIC_ECOMMERCE_CHECKOUT_URL=https://$domain/e-commerce/contratar-loja"
     "NUXT_PUBLIC_CORE_SIGN_ON_ENABLED=$sign_on"
@@ -247,6 +270,8 @@ if [[ "${SKIP_SOURCE_UPDATE:-0}" != 1 ]]; then
       git -C "$repository_path" switch --no-track -c "$branch" "refs/remotes/origin/$branch"
     fi
     git -C "$repository_path" merge --ff-only "origin/$branch"
+    [[ "$(git -C "$repository_path" rev-parse HEAD)" == "$(git -C "$repository_path" rev-parse "origin/$branch")" ]] ||
+      fail "$repository contém commits locais fora de origin/$branch"
   done
   # Keep generated environment files and database backups private.
   umask 077
@@ -264,17 +289,29 @@ env "REGISTRY_NAMESPACE=$namespace" \
   "$deploy_root/scripts/build-images-local.sh" "$environment" "$source_root" "$version"
 
 docker network inspect elinea-proxy >/dev/null 2>&1 || docker network create elinea-proxy >/dev/null
-"${compose[@]}" up -d mysql redis
+"${compose[@]}" up -d --wait mysql redis
 
 if [[ "$environment" == production ]]; then
   backup_dir="$deploy_root/backups"
   backup_file="$backup_dir/production-before-$version.sql.gz"
   mkdir -p "$backup_dir"
+  [[ ! -e "$backup_file" ]] || fail "backup já existe, escolha outra versão"
+  tables=$("${compose[@]}" exec -T mysql sh -c \
+    'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -N -B -u"$MYSQL_USER" "$MYSQL_DATABASE" -e "SHOW TABLES"')
+  if enabled CORE_MODULE_ENABLED && grep -Fxq core_users <<< "$tables"; then
+    echo "Pausando as escritas durante a migração de identidades do Core."
+    echo "Em caso de falha, confira o banco antes de reiniciar API e workers."
+    "${compose[@]}" stop api-web scheduler horizon api
+  fi
+  pending_backup=$(mktemp "$backup_dir/.backup.XXXXXX")
+  trap 'rm -f "$pending_backup"' EXIT
   echo "Criando backup em $backup_file..."
   "${compose[@]}" exec -T mysql sh -c \
-    'exec mysqldump --no-tablespaces --single-transaction --quick --lock-tables=false -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' \
-    | gzip > "$backup_file"
-  [[ -s "$backup_file" ]] || fail "o backup do banco ficou vazio"
+    'MYSQL_PWD="$MYSQL_PASSWORD" exec mysqldump --no-tablespaces --single-transaction --quick --lock-tables=false -u"$MYSQL_USER" "$MYSQL_DATABASE"' \
+    | gzip > "$pending_backup"
+  gzip -dc "$pending_backup" | LC_ALL=C grep -a . >/dev/null || fail "o backup do banco ficou vazio"
+  mv "$pending_backup" "$backup_file"
+  trap - EXIT
 fi
 
 echo "Executando migrations..."
@@ -324,7 +361,7 @@ fi
 "${compose[@]}" exec -T gestao wget -qO /dev/null http://127.0.0.1/
 "${compose[@]}" exec -T storefront wget -qO /dev/null http://127.0.0.1:3000/
 "${compose[@]}" ps
-if [[ "$environment" == homologation ]]; then
+if [[ "$with_hub" == 1 ]]; then
   "${compose[@]}" exec -T api-web wget -qO /dev/null http://127.0.0.1/api/v1/core/health
   "${hub_compose[@]}" up -d --wait --pull never spa
 fi
@@ -340,6 +377,6 @@ awk -v value="$IMAGE_TAG" '
 mv "$temporary_env" "$env_file"
 
 echo "Deploy concluído: $environment-$version"
-if [[ "$environment" == homologation ]]; then
+if [[ "$with_hub" == 1 ]]; then
   echo "Hub: $hub_url"
 fi

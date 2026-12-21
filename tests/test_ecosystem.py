@@ -80,7 +80,7 @@ class EcosystemContracts(unittest.TestCase):
             self.assertIn('Branch: ' + branch, result.stdout)
             self.assertEqual('elinea-hub-homologation' in result.stdout, environment == 'homologation')
 
-    def test_homologation_builds_and_publishes_hub_with_ai_disabled(self):
+    def test_deploys_hub_in_both_environments_with_ai_disabled(self):
         with tempfile.TemporaryDirectory() as temporary:
             workspace = Path(temporary)
             deploy = workspace / 'elinea-deploy'
@@ -121,6 +121,10 @@ class EcosystemContracts(unittest.TestCase):
                     log.write(json.dumps([args, {key: os.environ.get(key) for key in keys}]) + '\\n')
                 if args[-2:] == ['config', '--environment']:
                     print(Path(args[args.index('--env-file') + 1]).read_text())
+                elif 'SHOW TABLES' in args[-1]:
+                    print('core_users')
+                elif 'mysqldump' in args[-1] and not os.environ.get('EMPTY_BACKUP'):
+                    print('-- Dump fixture')
                 elif 'horizon:list' in args:
                     print('| supervisor-fixture | running |')
                 elif args[-1].endswith('/precos?periodo=monthly'):
@@ -188,6 +192,39 @@ class EcosystemContracts(unittest.TestCase):
                 [args[args.index('-p') + 1] for args, _ in calls if args[-1] == 'down'],
                 ['elinea-hub-homologation', 'elinea-homologation'],
             )
+
+            # Exercise the same release with production branches and isolated settings.
+            log.unlink()
+            for git_dir in workspace.glob('*/.git'):
+                subprocess.run(['git', '-C', str(git_dir.parent), 'switch', '-qc', 'master'], check=True)
+            prod = deploy / '.env.production'
+            prod.write_text(
+                'DOMAIN=elinea.com.br\nAPP_ENV=production\nENVIRONMENT_SLUG=production\n'
+                'REGISTRY_NAMESPACE=fixture\nHUB_ENABLED=true\nCORE_MODULE_ENABLED=true\n'
+                'APP_KEY=test\nDB_DATABASE=test\nDB_USERNAME=test\nDB_PASSWORD=test\n'
+                'MYSQL_ROOT_PASSWORD=test\nREDIS_PASSWORD=test\nCF_DNS_API_TOKEN=test\nACME_EMAIL=test\n'
+            )
+            release = command[:2] + ['--production', '--yes', '--skip-update', '--version', 'test'] + command[3:]
+            empty = subprocess.run(release, env={**env, 'EMPTY_BACKUP': '1'}, capture_output=True, text=True)
+            self.assertIn('backup do banco ficou vazio', empty.stderr)
+            self.assertNotIn('IMAGE_TAG=', prod.read_text())
+            self.assertNotIn('"run", "--rm"', log.read_text())
+            log.unlink()
+            result = subprocess.run(release, env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertIn('IMAGE_TAG=production-test', prod.read_text())
+            calls = [json.loads(line) for line in log.read_text().splitlines()]
+            stop = next(i for i, (args, _) in enumerate(calls) if 'stop' in args)
+            dump = next(i for i, (args, _) in enumerate(calls) if 'mysqldump' in args[-1])
+            migration = next(i for i, (args, _) in enumerate(calls) if 'run' in args)
+            self.assertLess(stop, dump)
+            self.assertLess(dump, migration)
+            self.assertTrue(any(args[-3:] == ['--wait', 'mysql', 'redis'] for args, _ in calls))
+            self.assertIn('NUXT_PUBLIC_ECOMMERCE_ADMIN_URL=https://admin.elinea.com.br', log.read_text())
+            self.assertIn('NUXT_PUBLIC_CORE_API_BASE=https://api.elinea.com.br/api/v1/core', log.read_text())
+            self.assertIn('fixture/elinea-hub-spa:production-test', log.read_text())
+            self.assertNotIn('homolog.', log.read_text())
+            self.assertNotIn('elinea-ai-spa', log.read_text())
 
     def test_existing_image_names_remain_compatible_with_compose(self):
         workflow = (DEPLOY / '.github/workflows/publish-images.yml').read_text()

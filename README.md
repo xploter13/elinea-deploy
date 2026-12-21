@@ -18,6 +18,7 @@ Produção:
 - `api.elinea.com.br`: API Laravel
 - `admin.elinea.com.br`: painel do lojista
 - `gestao.elinea.com.br`: gestão da plataforma
+- `hub.elinea.com.br`: Hub com Core habilitado
 - `*.elinea.com.br`: lojas dos tenants
 
 Homologação:
@@ -86,29 +87,52 @@ Use senhas, `APP_KEY`, banco, Redis, SMTP, Stripe e tokens diferentes nos dois a
 
 ## Primeiro deploy de produção
 
-Valide a configuração:
+Leia o [diagnóstico e roteiro de promoção](docs/production.md) antes do corte.
+Use o checkout de `elinea-deploy` em `master` e mantenha um checkout separado
+em `develop` para homologação. O script atualiza os projetos irmãos.
+O próprio Deploy deve estar atualizado antes de executar o script.
 
 ```bash
 docker compose --env-file .env.production -p elinea-production -f compose.yml -f compose.production.yml config --quiet
+./scripts/deploy.sh --production --dry-run
+./scripts/deploy.sh --production
 ```
 
-Suba a infraestrutura, execute as migrations e inicie os serviços:
+O dry run apenas imprime o plano. A execução real pede confirmação, constrói
+as imagens locais, espera MySQL e Redis, faz backup, migra e verifica os
+serviços. Com `HUB_ENABLED=true`, exige o Core e publica o Hub no projeto
+`elinea-hub-production`. Arquivos antigos sem essa opção mantêm o Hub
+fora do script. O workflow GHCR publica o Hub separadamente via
+`publish-spa.yml`. Dê ao token de leitura acesso ao `elinea-hub-spa`.
+
+Cadastre o webhook do E-commerce em `https://api.elinea.com.br/stripe/webhook`
+e configure `STRIPE_WEBHOOK_SECRET`.
+
+## Adminer
+
+Para o banco da máquina de desenvolvimento, use
+`docker compose -p elinea-db-local -f compose.adminer-local.yml up -d`.
+Abra http://127.0.0.1:8085 e use `host.docker.internal` se o MySQL aceitar
+conexões da rede Docker. Para encerrar, substitua `up -d` por `down`.
+
+Na VPS, inicie sob demanda no projeto do ambiente desejado. O exemplo
+usa produção. Para homologação, substitua `production` por `homologation`
+e escolha outra porta se os dois estiverem ativos.
 
 ```bash
-docker compose --env-file .env.production -p elinea-production -f compose.yml -f compose.production.yml pull
-docker compose --env-file .env.production -p elinea-production -f compose.yml -f compose.production.yml up -d mysql redis
-docker compose --env-file .env.production -p elinea-production -f compose.yml -f compose.production.yml run --rm api php artisan migrate --force
-docker compose --env-file .env.production -p elinea-production -f compose.yml -f compose.production.yml up -d
+db_console() {
+  docker compose --env-file .env.production -p elinea-production -f compose.yml -f compose.production.yml -f compose.adminer.yml "$@"
+}
+db_console up -d --no-deps adminer
+# Ao terminar
+db_console rm -sf adminer
 ```
 
-Cadastre no Stripe o webhook do E-commerce em `https://api.elinea.com.br/stripe/webhook` e grave o signing secret em `STRIPE_WEBHOOK_SECRET`.
-
-Para habilitar o acesso pelo Hub, configure `CORE_MODULE_ENABLED=true`,
-`CORE_SINGLE_SIGN_ON_ENABLED=true`, `CORE_HUB_URL` e as origens dos painéis
-em `CORE_SINGLE_SIGN_ON_ECOMMERCE_ORIGIN` e `CORE_SINGLE_SIGN_ON_AI_ORIGIN`.
-O script de deploy roda `core:migrate` quando o Core está habilitado.
-Em um deploy manual, execute também `php artisan core:migrate --force`
-no serviço da API antes de iniciar os consumidores.
+Entre os dois comandos, abra um túnel no computador com
+`ssh -N -L 127.0.0.1:18085:127.0.0.1:8085 usuario@vps`.
+Acesse http://127.0.0.1:18085 e informe servidor `mysql` e uma conta
+com as permissões necessárias. O Adminer não recebe senhas pelo Compose.
+Não execute `down` no projeto compartilhado para fechar o Adminer.
 
 ## Homologação sob demanda
 
