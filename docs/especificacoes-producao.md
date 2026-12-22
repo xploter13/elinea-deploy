@@ -34,8 +34,7 @@ contagens descrevem a implantação inicial e podem mudar com o uso.
 | Containers | Docker Engine 29.8.0 e Docker Compose v5.5.1 |
 | Diretórios | `/opt/elinea-deploy` para operação e `/opt/elinea-build` para os fontes |
 | Configuração | `/opt/elinea-deploy/.env.production`, fora do Git |
-| Projeto principal | `elinea-production` com `compose.yml` e `compose.production.yml` |
-| Projeto do Hub | `elinea-hub-production` com `compose.spa.yml` |
+| Projeto principal | `elinea-production` com `compose.yml`, `compose.production.yml` e `compose.hub.yml` (inclui o serviço `hub`) |
 | Entrada pública | Traefik v3.6.7, portas 80 e 443, redirecionamento para HTTPS, certificados wildcard via ACME e DNS-01 da Cloudflare |
 
 | Serviços Compose | Responsabilidade |
@@ -130,11 +129,10 @@ Os comandos abaixo consultam o estado na VPS sem publicar uma versão.
 cd /opt/elinea-deploy
 producao() {
   docker compose --env-file .env.production -p elinea-production \
-    -f compose.yml -f compose.production.yml "$@"
+    -f compose.yml -f compose.production.yml -f compose.hub.yml "$@"
 }
 producao config --quiet
 producao ps
-docker ps --filter label=com.docker.compose.project=elinea-hub-production
 producao exec -T horizon php artisan horizon:status
 producao exec -T api php artisan migrate:status
 curl -fsS https://api.elinea.com.br/api/v1/core/health

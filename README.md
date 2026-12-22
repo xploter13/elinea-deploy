@@ -100,8 +100,8 @@ docker compose --env-file .env.production -p elinea-production -f compose.yml -f
 
 O dry run apenas imprime o plano. A execução real pede confirmação, constrói
 as imagens locais, espera MySQL e Redis, faz backup, migra e verifica os
-serviços. Com `HUB_ENABLED=true`, exige o Core e publica o Hub no projeto
-`elinea-hub-production`. Arquivos antigos sem essa opção mantêm o Hub
+serviços. Com `HUB_ENABLED=true`, exige o Core e publica o Hub como serviço
+`hub` dentro do projeto `elinea-production` (via `compose.hub.yml`). Arquivos antigos sem essa opção mantêm o Hub
 fora do script. O workflow GHCR publica o Hub separadamente via
 `publish-spa.yml`. Dê ao token de leitura acesso ao `elinea-hub-spa`.
 
@@ -164,8 +164,8 @@ Na VPS, execute este comando a partir do `elinea-deploy`.
 ```
 
 O script atualiza os fontes em `develop`, constrói as imagens locais,
-executa as migrations e publica o Hub pelo Traefik no projeto Compose
-`elinea-hub-homologation`. Por padrão os fontes ficam em `/opt/elinea-build`.
+executa as migrations e publica o Hub pelo Traefik como serviço `hub`
+dentro do projeto Compose `elinea-homologation` (via `compose.hub.yml`). Por padrão os fontes ficam em `/opt/elinea-build`.
 O Admin e o Storefront também aceitam os diretórios legados `elinea-admin`
 e `elinea-storefront`. Se o checkout de um deles ou do Hub estiver ausente,
 o script o clona pelo SSH do GitHub no diretório esperado. A chave da VPS

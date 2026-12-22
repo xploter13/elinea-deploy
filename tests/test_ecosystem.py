@@ -114,7 +114,7 @@ class EcosystemContracts(unittest.TestCase):
         for environment, branch in [('production', 'master'), ('homologation', 'develop')]:
             result = subprocess.run(['bash', str(DEPLOY / 'scripts/deploy.sh'), '--' + environment, '--dry-run'], check=True, capture_output=True, text=True)
             self.assertIn('Branch: ' + branch, result.stdout)
-            self.assertEqual('elinea-hub-homologation' in result.stdout, environment == 'homologation')
+            self.assertIn(f'serviço hub em elinea-{environment}', result.stdout)
 
     def test_deploys_hub_in_both_environments_with_ai_disabled(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -152,7 +152,7 @@ class EcosystemContracts(unittest.TestCase):
                 import sys
 
                 args = sys.argv[1:]
-                keys = ['SPA_IMAGE', 'SPA_HOST', 'CORE_MODULE_ENABLED', 'CORE_HUB_URL', 'CORS_ALLOWED_ORIGINS']
+                keys = ['HUB_HOST', 'CORE_MODULE_ENABLED', 'CORE_HUB_URL', 'CORS_ALLOWED_ORIGINS']
                 with Path(os.environ['DOCKER_CALLS']).open('a') as log:
                     log.write(json.dumps([args, {key: os.environ.get(key) for key in keys}]) + '\\n')
                 if args[-2:] == ['config', '--environment']:
@@ -205,10 +205,13 @@ class EcosystemContracts(unittest.TestCase):
             self.assertEqual(migration['CORE_HUB_URL'], 'https://portal.homolog.example.test')
             self.assertEqual(migration['CORS_ALLOWED_ORIGINS'], 'https://homolog.example.test,https://portal.homolog.example.test')
             self.assertTrue(any(args[-1].endswith('/api/v1/core/health') for args, _ in calls))
-            up, values = calls[-1]
-            self.assertEqual(up[-6:], ['up', '-d', '--wait', '--pull', 'never', 'spa'])
-            self.assertEqual(values['SPA_IMAGE'], 'fixture/elinea-hub-spa:homologation-test')
-            self.assertEqual(values['SPA_HOST'], 'portal.homolog.example.test')
+            hub_check, values = next(
+                (args, values) for args, values in calls
+                if args[-5:] == ['hub', 'wget', '-qO', '/dev/null', 'http://127.0.0.1/index.html']
+            )
+            self.assertIn('elinea-homologation', hub_check)
+            self.assertIn(str(deploy / 'compose.hub.yml'), hub_check)
+            self.assertEqual(values['HUB_HOST'], 'portal.homolog.example.test')
             self.assertNotIn('elinea-ai-spa', log.read_text())
             self.assertNotIn('/api/v1/ai/', log.read_text())
             self.assertIn('IMAGE_TAG=homologation-test', env_file.read_text())
@@ -225,7 +228,7 @@ class EcosystemContracts(unittest.TestCase):
             subprocess.run(command + ['--stop'], env=env, capture_output=True, text=True, check=True)
             calls = [json.loads(line) for line in log.read_text().splitlines()]
             self.assertEqual(
-                [args[args.index('-p') + 1] for args, _ in calls if args[-1] == 'down'],
+                [args[args.index('-p') + 1] for args, _ in calls if 'down' in args],
                 ['elinea-hub-homologation', 'elinea-homologation'],
             )
 
