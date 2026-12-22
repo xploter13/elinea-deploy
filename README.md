@@ -122,14 +122,29 @@ Confira os nomes antes de publicar com
 
 ## Adminer
 
-Para o banco da máquina de desenvolvimento, use
-`docker compose -p elinea-db-local -f compose.adminer-local.yml up -d`.
-Abra http://127.0.0.1:8085 e use `host.docker.internal` se o MySQL aceitar
-conexões da rede Docker. Para encerrar, substitua `up -d` por `down`.
+O script `./scripts/adminer.sh` automatiza a subida do Adminer, o túnel SSH
+e a remoção do container ao pressionar `Ctrl+C` (sem executar `down` no
+projeto compartilhado):
 
-Na VPS, inicie sob demanda no projeto do ambiente desejado. O exemplo
-usa produção. Para homologação, substitua `production` por `homologation`
-e escolha outra porta se os dois estiverem ativos.
+```bash
+# Produção (abre em http://127.0.0.1:18085)
+./scripts/adminer.sh --production --host usuario@vps
+
+# Homologação (abre em http://127.0.0.1:18086)
+./scripts/adminer.sh --homologation --host usuario@vps
+
+# Banco local de desenvolvimento (abre em http://127.0.0.1:8085)
+./scripts/adminer.sh --local
+./scripts/adminer.sh --local --stop
+```
+
+Você pode omitir `--host` definindo `ADMINER_SSH_HOST=usuario@vps` ou
+configurando um alias `Host elinea-vps` no `~/.ssh/config`. Caso precise
+garantir a remoção do container remotamente, use `--stop`.
+
+No login do Adminer, informe servidor `mysql` (ou `host.docker.internal` no
+modo local) e as credenciais do banco. O Adminer não recebe senhas pelo
+Compose. Para uso manual sem o script:
 
 ```bash
 db_console() {
@@ -139,12 +154,6 @@ db_console up -d --no-deps adminer
 # Ao terminar
 db_console rm -sf adminer
 ```
-
-Entre os dois comandos, abra um túnel no computador com
-`ssh -N -L 127.0.0.1:18085:127.0.0.1:8085 usuario@vps`.
-Acesse http://127.0.0.1:18085 e informe servidor `mysql` e uma conta
-com as permissões necessárias. O Adminer não recebe senhas pelo Compose.
-Não execute `down` no projeto compartilhado para fechar o Adminer.
 
 ## Homologação sob demanda
 
