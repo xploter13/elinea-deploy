@@ -1,6 +1,6 @@
 # Elínea em produção
 
-**Referência de 22/12/2026** · Versão `production-2026.12.22-155456` · Branch `master`
+**Referência de 22/12/2026** · Versão `production-2026.12.22-194744` · Branch `master`
 
 A publicação foi concluída pelo `elinea-deploy`. A consulta à VPS confirmou
 12 containers em execução. Os testes de envio por SMTP e de pagamento pelo
@@ -50,7 +50,11 @@ contagens descrevem a implantação inicial e podem mudar com o uso.
 
 Produção e homologação compartilham a VPS, o Traefik e a rede de entrada.
 Cada ambiente mantém sua própria rede interna, seu MySQL, seu Redis e seus
-arquivos. Parar o Traefik de produção também afeta o acesso à homologação.
+arquivos. A loja usa `http://elinea-api-backend/api/v1`. Esse alias existe
+apenas na rede privada de cada ambiente. O nome `api-web` também existe na
+rede compartilhada e pode resolver para o outro ambiente.
+
+Parar o Traefik de produção também afeta o acesso à homologação.
 
 ## Versões publicadas
 
@@ -60,13 +64,13 @@ em execução, confira as tags dos containers.
 
 | Repositório | Commit em `master` | Diretório na VPS |
 |---|---|---|
-| `elinea-deploy` | `5aa4f0e` | `/opt/elinea-deploy` |
-| `elinea-api` | `0e15287` | `/opt/elinea-build/elinea-api` |
-| `elinea-sdk` | `e5e4cfe` | `/opt/elinea-build/elinea-sdk` |
+| `elinea-deploy` | `cb39665` | `/opt/elinea-deploy` |
+| `elinea-api` | `f515c03` | `/opt/elinea-build/elinea-api` |
+| `elinea-sdk` | `9acf730` | `/opt/elinea-build/elinea-sdk` |
 | `elinea-ui` | `5fe2fb0` | `/opt/elinea-build/elinea-ui` |
 | `elinea-ecommerce-admin` | `caf124e` | `/opt/elinea-build/elinea-admin` |
 | `elinea-ecommerce-storefront` | `a1f7ae0` | `/opt/elinea-build/elinea-storefront` |
-| `elinea-gestao` | `787a375` | `/opt/elinea-build/elinea-gestao` |
+| `elinea-gestao` | `d17edf8` | `/opt/elinea-build/elinea-gestao` |
 | `elinea-site` | `9891dd4` | `/opt/elinea-build/elinea-site` |
 | `elinea-hub-spa` | `76a084d` | `/opt/elinea-build/elinea-hub-spa` |
 
@@ -93,10 +97,30 @@ preservados. Os certificados mantêm o nome original.
 | `elinea-production_traefik_certs` | `/letsencrypt` |
 
 O dump anterior à publicação está em
-`/opt/elinea-deploy/backups/production-before-2026.12.22-155456.sql.gz`.
+`/opt/elinea-deploy/backups/production-before-2026.12.22-194744.sql.gz`.
 A integridade do gzip foi verificada. A restauração precisa ser ensaiada em
 ambiente isolado. Esse dump cobre o banco antes do deploy. Para recuperar
 arquivos enviados, preserve também o volume de storage. Mantenha cópias externas.
+
+## SMTP e Stripe
+
+Em [Gestão → Sistema → Integrações](https://gestao.elinea.com.br/sistema/integracoes),
+o usuário `super` configura o envio de e-mail e a cobrança do E-commerce
+para todas as lojas do ambiente. Cada serviço pode ser salvo separadamente.
+
+- SMTP exige servidor, porta, STARTTLS ou TLS implícito, usuário, senha e
+  remetente. Informe a senha novamente se alterar os dados da conexão.
+- Stripe usa chaves `live` em produção e `test` em homologação. Ao trocar
+  a chave publicável, informe a chave secreta e o segredo do webhook.
+  A URL de produção é `https://api.elinea.com.br/stripe/webhook`.
+- A API armazena os valores criptografados em `platform_integrations`.
+  Preserve a `APP_KEY` do ambiente ao restaurar o banco. As respostas da API
+  omitem a senha e os segredos do Stripe.
+- A próxima requisição ou tarefa de fila usa a configuração salva.
+  **Voltar ao ambiente** exclui o cadastro do serviço selecionado e restaura
+  os valores definidos pelo ambiente. Verifique esses valores antes de confirmar.
+
+Salvar os dados não testa a entrega de e-mails nem efetua pagamentos.
 
 ## Verificação operacional
 
