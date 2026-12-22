@@ -101,14 +101,14 @@ case "$environment" in
     branch=develop
     env_file="$deploy_root/.env.homologation"
     project=elinea-homologation
-    hub_project=elinea-hub-homologation
+    legacy_hub_project=elinea-hub-homologation
     override_file="$deploy_root/compose.homologation.yml"
     repositories+=(elinea-hub-spa)
     ;;
   production)
     branch=master
     env_file="$deploy_root/.env.production"
-    hub_project=elinea-hub-production
+    legacy_hub_project=elinea-hub-production
     project=elinea-production
     override_file="$deploy_root/compose.production.yml"
     ;;
@@ -130,9 +130,9 @@ if [[ "$dry_run" == 1 ]]; then
     "$action" "$environment" "$branch" "$project" "$environment" "$version" "$source_root" "$update_sources"
   printf 'Proxy legado da AI: %s\nProxy legado do Billing: %s\nPonte Paperclip: %s\n' "$legacy_ai" "$legacy_billing" "$paperclip"
   if [[ "$environment" == production ]]; then
-    echo "Hub opcional (HUB_ENABLED=true): $hub_project"
+    echo "Hub opcional (HUB_ENABLED=true): serviço hub em $project"
   else
-    printf 'Projeto Compose do Hub: %s\n' "$hub_project"
+    printf 'Hub: serviço hub em %s\n' "$project"
   fi
   exit 0
 fi
@@ -184,14 +184,12 @@ if [[ "$environment" == homologation ]] || enabled HUB_ENABLED; then
   hub_host=$(setting HUB_HOST)
   hub_host=${hub_host:-hub.$domain}
   hub_url="https://$hub_host"
-  hub_compose=(env "SPA_PROJECT=$hub_project" "SPA_HOST=$hub_host"
-    "SPA_IMAGE=$namespace/elinea-hub-spa:$IMAGE_TAG"
-    docker compose --env-file "$env_file" -p "$hub_project" -f "$deploy_root/compose.spa.yml")
+  export HUB_HOST="$hub_host"
+  compose+=(-f "$deploy_root/compose.hub.yml")
   if [[ "$action" == stop ]]; then
-    "${hub_compose[@]}" down
+    docker compose -p "$legacy_hub_project" down --remove-orphans >/dev/null 2>&1 || true
     exec "${compose[@]}" down
   fi
-  "${hub_compose[@]}" config --quiet
 
   core_api_base="https://api.$domain/api/v1/core"
   cors_origins=$(setting CORS_ALLOWED_ORIGINS)
@@ -363,7 +361,9 @@ fi
 "${compose[@]}" ps
 if [[ "$with_hub" == 1 ]]; then
   "${compose[@]}" exec -T api-web wget -qO /dev/null http://127.0.0.1/api/v1/core/health
-  "${hub_compose[@]}" up -d --wait --pull never spa
+  "${compose[@]}" exec -T hub wget -qO /dev/null http://127.0.0.1/index.html
+  # Remove projeto separado legado do Hub, caso ainda exista no host.
+  docker compose -p "$legacy_hub_project" down --remove-orphans >/dev/null 2>&1 || true
 fi
 
 temporary_env=$(mktemp "$deploy_root/.env.deploy.XXXXXX")

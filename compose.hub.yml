@@ -1,0 +1,29 @@
+services:
+  hub:
+    image: ${REGISTRY_NAMESPACE}/elinea-hub-spa:${IMAGE_TAG}
+    pull_policy: never
+    restart: unless-stopped
+    networks: [proxy]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1/index.html]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 5s
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=elinea-proxy
+      - traefik.http.routers.hub-${ENVIRONMENT_SLUG}.rule=Host(`${HUB_HOST:-hub.${DOMAIN}}`)
+      - traefik.http.routers.hub-${ENVIRONMENT_SLUG}.entrypoints=websecure
+      - traefik.http.routers.hub-${ENVIRONMENT_SLUG}.priority=200
+      - traefik.http.routers.hub-${ENVIRONMENT_SLUG}.tls.certresolver=cloudflare
+      - traefik.http.routers.hub-${ENVIRONMENT_SLUG}.middlewares=security-headers@file,compress@file
+      - traefik.http.services.hub-${ENVIRONMENT_SLUG}.loadbalancer.server.port=80
+      - traefik.http.routers.hub-${ENVIRONMENT_SLUG}.service=hub-${ENVIRONMENT_SLUG}
+    mem_limit: ${STATIC_MEMORY_LIMIT:-64m}
+    cpus: ${STATIC_CPU_LIMIT:-0.15}
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"
