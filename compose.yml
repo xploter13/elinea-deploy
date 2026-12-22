@@ -189,7 +189,7 @@ services:
     restart: unless-stopped
     depends_on: [api-web]
     environment:
-      NUXT_API_BASE: http://api-web/api/v1
+      NUXT_API_BASE: http://elinea-api-backend/api/v1
       NUXT_ELINEA_STORE_SITE: default
       NUXT_TRUST_PROXY_HEADERS: "true"
     networks: [proxy, backend]

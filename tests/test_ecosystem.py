@@ -19,6 +19,22 @@ RENAMES = {
 
 class EcosystemContracts(unittest.TestCase):
     @unittest.skipUnless(shutil.which('docker'), 'Docker Compose required')
+    def test_storefront_uses_api_alias_exclusive_to_its_backend(self):
+        for env in ['homologation', 'production']:
+            example = '.env.example' if env == 'production' else '.env.homologation.example'
+            config = json.loads(subprocess.check_output([
+                'docker', 'compose', '--env-file', example, '-p', 'elinea-' + env,
+                '-f', 'compose.yml', '-f', f'compose.{env}.yml', 'config', '--format', 'json',
+            ], cwd=DEPLOY))
+            api = config['services']['api-web']['networks']
+            store = config['services']['storefront']
+            self.assertIn('backend', store['networks'])
+            self.assertEqual(config['networks']['backend']['name'], f'elinea-{env}_backend')
+            self.assertIn('elinea-api-backend', api['backend']['aliases'])
+            self.assertNotIn('elinea-api-backend', (api['proxy'] or {}).get('aliases', []))
+            self.assertEqual(store['environment']['NUXT_API_BASE'], 'http://elinea-api-backend/api/v1')
+
+    @unittest.skipUnless(shutil.which('docker'), 'Docker Compose required')
     def test_production_data_prefix_isolates_data_but_keeps_certificates(self):
         def volumes(environment, prefix):
             project = 'elinea-' + environment
